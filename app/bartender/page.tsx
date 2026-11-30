@@ -10,6 +10,9 @@ import OrderCard from '@/components/OrderCard';
 import StatsCard from '@/components/StatsCard';
 import { OrderStatus } from '@/types';
 import { DateFilter, getFilterLabel } from '@/lib/utils/dateFilters';
+import RecipeModal from '@/components/recipes/RecipeModal';
+import { api, signIn } from '@/lib/recipes/client';
+import type { OrderItem, OrderWithItems, RecipeBookEntry } from '@/types';
 
 function BartenderDashboardContent() {
   const searchParams = useSearchParams();
@@ -24,8 +27,12 @@ function BartenderDashboardContent() {
     return 'week';
   });
 
-  // Authentication state
+  // Authentication state (server session cookie; 'checking' until we know)
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  // Drinks that have at least one recipe version, and the open recipe pop-up
+  const [recipeIds, setRecipeIds] = useState<Set<string>>(new Set());
+  const [openRecipe, setOpenRecipe] = useState<{ menuItemId: string; context: string; orderNumber: number } | null>(null);
   const [passwordInput, setPasswordInput] = useState('');
   const [loginError, setLoginError] = useState('');
 
@@ -42,21 +49,47 @@ function BartenderDashboardContent() {
     localStorage.setItem('bartender_date_filter', dateFilter);
   }, [dateFilter]);
 
-  // Check if already authenticated via sessionStorage
+  // Check the server session. An old bookmarked ?key= link signs in automatically.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const authenticated = sessionStorage.getItem('bartender_authenticated');
-      if (authenticated === 'true') {
-        setIsAuthenticated(true);
+    (async () => {
+      try {
+        if (bartenderKey) {
+          await fetch('/api/bartender/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key: bartenderKey }),
+          });
+        }
+        const res = await fetch('/api/bartender/session');
+        const body = await res.json();
+        setIsAuthenticated(!!body.authenticated);
+      } catch {
+        setIsAuthenticated(false);
+      } finally {
+        setAuthChecked(true);
       }
-    }
-  }, []);
+    })();
+  }, [bartenderKey]);
 
-  // Login handler
-  const handleLogin = (e: React.FormEvent) => {
+  // Which drinks have recipes (for the Recipe buttons on order cards)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    api<{ entries: RecipeBookEntry[] }>('/api/recipes')
+      .then((r) => setRecipeIds(new Set(r.entries.filter((e) => e.authors.length > 0).map((e) => e.menu_item_id))))
+      .catch((e) => console.error('Recipe list unavailable:', e));
+  }, [isAuthenticated]);
+
+  const handleViewRecipe = (item: OrderItem, order: OrderWithItems) => {
+    if (!item.menu_item_id) return;
+    const bits = [`Order #${order.order_number}`, order.guest_name, `${item.quantity}×`];
+    if (item.notes) bits.push(item.notes);
+    setOpenRecipe({ menuItemId: item.menu_item_id, context: bits.join(' · '), orderNumber: order.order_number });
+  };
+
+  // Login handler: the password is checked on the server
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwordInput === 'connerseur') {
-      sessionStorage.setItem('bartender_authenticated', 'true');
+    if (await signIn(passwordInput)) {
       setIsAuthenticated(true);
       setLoginError('');
     } else {
@@ -65,12 +98,11 @@ function BartenderDashboardContent() {
     }
   };
 
-  // Check authentication (old URL key OR new session auth)
-  const isAuthorized = (bartenderKey && bartenderKey.length > 0) || isAuthenticated;
+  const isAuthorized = isAuthenticated;
 
   // Initialize audio on mount
   useEffect(() => {
-    audioRef.current = new Audio('/sounds/notification.wav');
+    audioRef.current = new Audio('/sounds/notification.mp3.wav');
   }, []);
 
   // Detect new orders and trigger notification
@@ -172,6 +204,14 @@ function BartenderDashboardContent() {
     }
   };
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-burgundy text-xl font-bold">Loading...</div>
+      </div>
+    );
+  }
+
   // Login Screen
   if (!isAuthorized) {
     return (
@@ -270,6 +310,15 @@ function BartenderDashboardContent() {
 
   return (
     <div className="min-h-screen pb-12">
+      {openRecipe && (
+        <RecipeModal
+          menuItemId={openRecipe.menuItemId}
+          context={openRecipe.context}
+          backLabel={`Back to order #${openRecipe.orderNumber}`}
+          onClose={() => setOpenRecipe(null)}
+        />
+      )}
+
       {/* Toast Notification */}
       {showToast && (
         <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 bg-green-500 text-white px-8 py-5 rounded-2xl shadow-2xl animate-bounce">
@@ -285,6 +334,9 @@ function BartenderDashboardContent() {
             <button onClick={handleExportOrders} className="btn-pill-gold text-sm">
               Export
             </button>
+            <Link href="/bartender/recipes" className="btn-pill-gold text-sm">
+              Recipe Book
+            </Link>
             <Link href="/bartender/menu" className="btn-pill-gold text-sm">
               Manage Menu
             </Link>
@@ -399,6 +451,8 @@ function BartenderDashboardContent() {
                   onStatusChange={handleStatusChange}
                   selected={selectedOrders.has(order.id)}
                   onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
+                  recipeIds={recipeIds}
+                  onViewRecipe={handleViewRecipe}
                 />
               ))
             )}
@@ -420,6 +474,8 @@ function BartenderDashboardContent() {
                   onStatusChange={handleStatusChange}
                   selected={selectedOrders.has(order.id)}
                   onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
+                  recipeIds={recipeIds}
+                  onViewRecipe={handleViewRecipe}
                 />
               ))
             )}
@@ -441,6 +497,8 @@ function BartenderDashboardContent() {
                   onStatusChange={handleStatusChange}
                   selected={selectedOrders.has(order.id)}
                   onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
+                  recipeIds={recipeIds}
+                  onViewRecipe={handleViewRecipe}
                 />
               ))
             )}

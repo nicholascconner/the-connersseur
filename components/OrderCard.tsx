@@ -1,6 +1,7 @@
 'use client';
 
-import { OrderWithItems, OrderStatus } from '@/types';
+import { OrderWithItems, OrderStatus, OrderItem } from '@/types';
+import { BookIcon } from './recipes/icons';
 import { formatTime, getRelativeTime, isOrderOld } from '@/lib/utils/formatters';
 
 interface OrderCardProps {
@@ -8,6 +9,9 @@ interface OrderCardProps {
   onStatusChange: (orderId: string, newStatus: OrderStatus) => void;
   selected?: boolean;
   onToggleSelect?: (orderId: string) => void;
+  /** Drinks that have a recipe; non-custom items in this set get a Recipe button */
+  recipeIds?: Set<string>;
+  onViewRecipe?: (item: OrderItem, order: OrderWithItems) => void;
 }
 
 function printOrderTicket(order: OrderWithItems) {
@@ -105,7 +109,7 @@ function printOrderTicket(order: OrderWithItems) {
   printWindow.document.close();
 }
 
-export default function OrderCard({ order, onStatusChange, selected = false, onToggleSelect }: OrderCardProps) {
+export default function OrderCard({ order, onStatusChange, selected = false, onToggleSelect, recipeIds, onViewRecipe }: OrderCardProps) {
   const isOld = isOrderOld(order.created_at);
   const isCompleted = order.status === 'completed';
 
@@ -160,13 +164,23 @@ export default function OrderCard({ order, onStatusChange, selected = false, onT
         {order.order_items.map((item) => (
           <div key={item.id} className="drink-item">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-gray-800 text-base">
+              <span className="font-bold text-gray-800 text-base flex-1">
                 {item.quantity}x {item.item_name}
               </span>
               {item.is_custom && (
                 <span className="text-xs bg-gold text-burgundy-dark px-2 py-0.5 rounded-full font-bold">
                   CUSTOM
                 </span>
+              )}
+              {!item.is_custom && item.menu_item_id && recipeIds?.has(item.menu_item_id) && onViewRecipe && (
+                <button
+                  type="button"
+                  onClick={() => onViewRecipe(item, order)}
+                  className="shrink-0 h-10 px-3 rounded-[10px] border border-line-strong bg-paper-card text-brick font-semibold text-sm flex items-center gap-1.5"
+                >
+                  <BookIcon size={16} />
+                  Recipe
+                </button>
               )}
             </div>
             {item.notes && (

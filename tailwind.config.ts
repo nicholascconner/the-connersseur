@@ -9,6 +9,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // 2026 refresh palette, pulled from the logo
+        paper: { DEFAULT: '#F6EEE1', card: '#FFFBF4', deep: '#F1E5D1', tan: '#EFE4D2' },
+        ink: { DEFAULT: '#2A1B14', soft: '#4A3A30', muted: '#6E5A4C' },
+        line: { DEFAULT: '#E6D8C3', strong: '#D9C7AD', dash: '#C9B394' },
+        brick: { DEFAULT: '#8E1410', dark: '#6B0E0B' },
+        marigold: { DEFAULT: '#F2A900', soft: '#FBF1D6' },
+        olive: { DEFAULT: '#5C6824' },
         burgundy: {
           DEFAULT: '#8B1538',
           dark: '#6A0F2A',
@@ -27,6 +34,9 @@ const config: Config = {
       },
       fontFamily: {
         script: ['Pacifico', 'cursive'],
+        display: ['Fraunces', 'Georgia', 'serif'],
+        body: ['"Work Sans"', 'system-ui', 'sans-serif'],
+        hand: ['Caveat', 'cursive'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       fontWeight: {
