@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import BartenderGate from '@/components/recipes/BartenderGate';
 import BartenderNav from '@/components/BartenderNav';
+import BartenderFooter from '@/components/BartenderFooter';
 import RecipeView from '@/components/recipes/RecipeView';
 import { StatusBadge } from '@/components/recipes/Badges';
 import { BackIcon } from '@/components/recipes/icons';
@@ -36,6 +37,7 @@ function RecipePage() {
           </>
         )}
       </main>
+      <BartenderFooter />
     </div>
   );
 }

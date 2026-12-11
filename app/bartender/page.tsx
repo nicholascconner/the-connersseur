@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import BartenderNav from '@/components/BartenderNav';
+import BartenderFooter from '@/components/BartenderFooter';
 import FilterDropdown from '@/components/FilterDropdown';
 import { useRealtimeOrders } from '@/lib/hooks/useRealtimeOrders';
 import OrderCard from '@/components/OrderCard';
@@ -406,6 +407,7 @@ function BartenderDashboardContent() {
           <p className="mt-8 text-sm text-ink-muted">{cancelledOrders.length} cancelled {cancelledOrders.length === 1 ? 'order' : 'orders'} in this period.</p>
         )}
       </div>
+      <BartenderFooter />
     </div>
   );
 }

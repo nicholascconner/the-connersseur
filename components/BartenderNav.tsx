@@ -8,11 +8,12 @@ const LINKS = [
   { href: '/bartender', label: 'Orders' },
   { href: '/bartender/menu', label: "Tonight's menu" },
   { href: '/bartender/recipes', label: 'Recipe Book', icon: true },
+  { href: '/', label: 'Guest menu' },
 ];
 
 export default function BartenderNav({ right }: { right?: React.ReactNode }) {
   const path = usePathname();
-  const active = (href: string) => (href === '/bartender' ? path === href : path.startsWith(href));
+  const active = (href: string) => (href === '/bartender' || href === '/' ? path === href : path.startsWith(href));
 
   return (
     <header className="bg-paper-card border-b border-line font-body">

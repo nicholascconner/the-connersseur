@@ -195,6 +195,9 @@ function CartContent() {
             <p className="text-sm text-ink-muted text-center mt-4">
               Your order goes straight to the bartender.
             </p>
+            <div className="mt-8 flex justify-center">
+              <Link href="/" className="btn-pill-gold">Back to the menu</Link>
+            </div>
           </form>
         )}
 

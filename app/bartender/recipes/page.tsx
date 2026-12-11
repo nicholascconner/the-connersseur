@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import BartenderGate from '@/components/recipes/BartenderGate';
 import BartenderNav from '@/components/BartenderNav';
+import BartenderFooter from '@/components/BartenderFooter';
 import { AuthorDots, StatusBadge } from '@/components/recipes/Badges';
 import { CloseIcon, GlassArt, PlusIcon, SearchIcon } from '@/components/recipes/icons';
 import { api } from '@/lib/recipes/client';
@@ -157,6 +158,7 @@ function RecipeBook() {
           ))}
         </ul>
       </main>
+      <BartenderFooter />
 
       {showNew && entries && <NewRecipeDialog entries={entries} onClose={() => setShowNew(false)} />}
     </div>

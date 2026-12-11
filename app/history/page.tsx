@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import GuestPageHeader from '@/components/GuestPageHeader';
 import { supabase } from '@/lib/supabase/client';
 import { OrderWithItems, PopularDrink } from '@/types';
@@ -130,6 +131,7 @@ export default function HistoryPage() {
             </ul>
           )}
         </section>
+        <Link href="/" className="btn-pill-burgundy self-center">Back to the menu</Link>
       </div>
     </div>
   );

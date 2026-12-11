@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
+import GuestLinks from '@/components/GuestLinks';
 import DrinkCard from '@/components/DrinkCard';
 import CustomDrinkModal from '@/components/CustomDrinkModal';
 import { MenuItem, CartItem } from '@/types';
@@ -94,6 +95,11 @@ function MenuContent() {
     return () => observer.disconnect();
   }, [categorized]);
 
+  // Keep the highlighted chip visible in the sideways-scrolling chip row
+  useEffect(() => {
+    if (activeCategory) document.getElementById(`chip-${anchor(activeCategory)}`)?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+  }, [activeCategory]);
+
   const jumpTo = (c: string) => {
     setActiveCategory(c);
     document.getElementById(anchor(c))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -115,6 +121,7 @@ function MenuContent() {
 
   return (
     <div className="min-h-screen pb-32">
+      <GuestLinks className="max-w-4xl mx-auto px-5 md:px-6 pt-4" />
       <Logo />
 
       {/* Search + category chips, pinned while scrolling */}
@@ -149,6 +156,7 @@ function MenuContent() {
                 return (
                   <button
                     key={c}
+                    id={`chip-${anchor(c)}`}
                     type="button"
                     onClick={() => jumpTo(c)}
                     aria-current={on ? 'true' : undefined}
@@ -215,10 +223,7 @@ function MenuContent() {
           </div>
         )}
 
-        <footer className="mt-12 flex items-center justify-between text-sm">
-          <Link href="/history" className="text-ink-soft hover:text-brick underline-offset-4 hover:underline py-3">My past orders</Link>
-          <Link href="/bartender" className="text-ink-muted hover:text-brick py-3">Bartender</Link>
-        </footer>
+        <GuestLinks className="mt-10" />
       </main>
 
       {/* Order bar */}

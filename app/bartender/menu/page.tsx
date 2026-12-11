@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import BartenderNav from '@/components/BartenderNav';
+import BartenderFooter from '@/components/BartenderFooter';
 import { useBartenderSession } from '@/lib/recipes/client';
 import MenuItemToggle from '@/components/MenuItemToggle';
 import { MenuItem } from '@/types';
@@ -343,6 +344,7 @@ export default function ManageMenuPage() {
           })
         )}
       </main>
+      <BartenderFooter />
     </div>
   );
 }
