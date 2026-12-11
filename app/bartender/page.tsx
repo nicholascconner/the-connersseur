@@ -305,15 +305,7 @@ function BartenderDashboardContent() {
         </div>
       )}
 
-      <BartenderNav
-        right={
-          <div className="flex items-center gap-5 text-sm text-ink-muted">
-            <span><strong className="font-display text-[22px] text-brick">{newOrders.length}</strong> new</span>
-            <span><strong className="font-display text-[22px] text-ink">{inProgressOrders.length}</strong> making</span>
-            <span className="hidden sm:inline"><strong className="font-display text-[22px] text-olive">{totalDrinks}</strong> drinks</span>
-          </div>
-        }
-      />
+      <BartenderNav />
 
       {/* Toolbar */}
       <div className="max-w-7xl mx-auto px-4 md:px-7 pt-5 flex flex-wrap items-center gap-3">
@@ -355,6 +347,28 @@ function BartenderDashboardContent() {
         <button type="button" onClick={handleExportOrders} className="h-10 px-4 rounded-full text-[15px] font-medium border border-line-strong text-ink hover:bg-paper-deep">
           Export
         </button>
+      </div>
+
+      {/* Stats for the selected period (and search, if any) */}
+      <div className="max-w-7xl mx-auto px-4 md:px-7 pt-4">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+          {dateFilter === 'all' ? 'All time' : getFilterLabel(dateFilter)}{searchQuery ? ` · matching \u201c${searchQuery}\u201d` : ''}
+        </p>
+        <dl className="grid grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {[
+            { label: 'Drinks ordered', value: totalDrinks, tone: 'text-ink' },
+            { label: 'Orders', value: filteredOrders.length, tone: 'text-ink' },
+            { label: 'New', value: newOrders.length, tone: 'text-[#9A6500]' },
+            { label: 'Making', value: inProgressOrders.length, tone: 'text-brick' },
+            { label: 'Poured', value: completedOrders.length, tone: 'text-olive' },
+            { label: 'Cancelled', value: cancelledOrders.length, tone: 'text-ink-muted' },
+          ].map((st) => (
+            <div key={st.label} className="bg-paper-card border border-line rounded-2xl px-4 py-3">
+              <dt className="text-[13px] text-ink-muted">{st.label}</dt>
+              <dd className={`font-display font-bold text-[28px] leading-tight ${st.tone}`}>{st.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       {bulkActionMode && (

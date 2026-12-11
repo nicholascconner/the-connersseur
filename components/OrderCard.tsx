@@ -14,6 +14,13 @@ interface OrderCardProps {
   onViewRecipe?: (item: OrderItem, order: OrderWithItems) => void;
 }
 
+/** Time only for today; day + time for anything older (week / month views). */
+function when(iso: string) {
+  const d = new Date(iso);
+  if (d.toDateString() === new Date().toDateString()) return formatTime(iso);
+  return `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}, ${formatTime(iso)}`;
+}
+
 function printOrderTicket(order: OrderWithItems) {
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -117,22 +124,37 @@ export default function OrderCard({ order, onStatusChange, selected = false, onT
   const late = isOld && isOpen;
 
   if (isCompleted || isCancelled) {
-    // Compact line for poured / cancelled orders
+    // Poured / cancelled: compact, but keeps the order number, times, group and notes
     return (
-      <div className={`flex items-center gap-3 px-4 py-3 rounded-[14px] bg-paper-tan text-sm ${selected ? 'ring-2 ring-ink' : ''}`}>
-        {onToggleSelect && (
-          <input type="checkbox" checked={selected} onChange={() => onToggleSelect(order.id)} aria-label={`Select order ${order.order_number}`} className="w-5 h-5 accent-brick" />
-        )}
-        <div className="flex-1 min-w-0">
-          <span className="font-semibold text-ink">{order.guest_name}</span>
-          <span className="text-ink-soft"> · {order.order_items.map((i) => `${i.item_name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}</span>
-          {isCancelled && <span className="ml-2 status-badge badge-cancelled">Cancelled</span>}
+      <article className={`px-4 py-3 rounded-[14px] bg-paper-tan text-sm flex flex-col gap-1.5 ${selected ? 'ring-2 ring-ink' : ''} ${isCancelled ? 'opacity-75' : ''}`}>
+        <div className="flex items-center gap-2">
+          {onToggleSelect && (
+            <input type="checkbox" checked={selected} onChange={() => onToggleSelect(order.id)} aria-label={`Select order ${order.order_number}`} className="w-5 h-5 accent-brick" />
+          )}
+          <span className="font-display font-bold text-brick">#{order.order_number}</span>
+          <span className="font-semibold text-ink truncate">{order.guest_name}</span>
+          {order.group_name && <span className="text-ink-muted truncate">· {order.group_name}</span>}
+          <span className="ml-auto flex items-center gap-1">
+            {isCancelled && <span className="status-badge badge-cancelled">Cancelled</span>}
+            <button type="button" onClick={() => printOrderTicket(order)} aria-label={`Print ticket for order ${order.order_number}`} className="w-9 h-9 -mr-2 rounded-lg flex items-center justify-center text-ink-muted hover:bg-paper-deep">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" /></svg>
+            </button>
+          </span>
         </div>
-        <span className="text-[13px] text-ink-muted whitespace-nowrap">{formatTime(order.created_at)}</span>
-        <button type="button" onClick={() => printOrderTicket(order)} aria-label={`Print ticket for order ${order.order_number}`} className="w-9 h-9 -mr-1 rounded-lg flex items-center justify-center text-ink-muted hover:bg-paper-deep">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" /></svg>
-        </button>
-      </div>
+        <ul className="flex flex-col gap-0.5">
+          {order.order_items.map((item) => (
+            <li key={item.id} className="text-ink-soft">
+              <span className="text-ink">{item.quantity}× {item.is_custom ? `Custom: \u201c${item.item_name}\u201d` : item.item_name}</span>
+              {item.notes && <span className="block text-[13px] italic text-ink-muted">{item.notes}</span>}
+            </li>
+          ))}
+        </ul>
+        <div className="text-[12.5px] text-ink-muted">
+          Ordered {when(order.created_at)}
+          {isCompleted && <> · Poured {formatTime(order.updated_at)}</>}
+          {isCancelled && <> · Cancelled {formatTime(order.updated_at)}</>}
+        </div>
+      </article>
     );
   }
 
@@ -153,11 +175,12 @@ export default function OrderCard({ order, onStatusChange, selected = false, onT
               className="w-5 h-5 self-center accent-brick"
             />
           )}
+          <span className="font-display font-bold text-xl text-brick">#{order.order_number}</span>
           <h3 className="font-display font-bold text-xl text-ink truncate">{order.guest_name}</h3>
           {order.group_name && <span className="text-[13px] text-ink-muted truncate">· {order.group_name}</span>}
         </div>
         <span className={`text-[13px] whitespace-nowrap ${late ? 'text-brick font-semibold' : 'text-ink-muted'}`}>
-          #{order.order_number} · {late ? getRelativeTime(order.created_at) : formatTime(order.created_at)}
+          {when(order.created_at)}{late && ` · ${getRelativeTime(order.created_at)}`}
         </span>
       </div>
 

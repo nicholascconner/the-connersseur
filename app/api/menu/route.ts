@@ -4,11 +4,14 @@ import { getShowGuestPhotos, guestPhotoMap } from '@/lib/recipes/server';
 
 export async function GET() {
   try {
-    const { data, error } = await supabase
-      .from('menu_items')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
+    // Drinks and the photo setting load in parallel
+    const [{ data, error }, showPhotosSetting] = await Promise.all([
+      supabase.from('menu_items').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      getShowGuestPhotos().catch((e) => {
+        console.error('Guest photo setting unavailable:', e);
+        return false;
+      }),
+    ]);
 
     if (error) {
       console.error('Error fetching menu items:', error);
@@ -19,9 +22,8 @@ export async function GET() {
 
     // Drink photos are opt-in (bartender setting). If anything about photos fails,
     // still serve the menu without them.
-    let showPhotos = false;
+    let showPhotos = showPhotosSetting;
     try {
-      showPhotos = await getShowGuestPhotos();
       if (showPhotos) {
         const photos = await guestPhotoMap(items.map((i) => i.id));
         for (const item of items) item.photo_url = photos.get(item.id) ?? null;

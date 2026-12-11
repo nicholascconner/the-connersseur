@@ -159,62 +159,54 @@ export default function ManageMenuPage() {
   };
 
   // Reorder a drink within its category
-  const handleReorder = async (itemId: string, direction: 'up' | 'down') => {
-    // Find the item and its category siblings
+  // Move a drink within its category: one step, or straight to the top / bottom.
+  // Reuses the category's existing sort_order values so other categories are untouched.
+  const handleReorder = async (itemId: string, direction: 'up' | 'down' | 'top' | 'bottom') => {
     const item = menuItems.find(i => i.id === itemId);
     if (!item) return;
 
     const categoryItems = menuItems
       .filter(i => i.category === item.category)
       .sort((a, b) => a.sort_order - b.sort_order);
-
     const idx = categoryItems.findIndex(i => i.id === itemId);
-    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= categoryItems.length) return;
+    const target =
+      direction === 'up' ? idx - 1
+      : direction === 'down' ? idx + 1
+      : direction === 'top' ? 0
+      : categoryItems.length - 1;
+    if (target < 0 || target >= categoryItems.length || target === idx) return;
 
-    const swapItem = categoryItems[swapIdx];
-    const newSortA = swapItem.sort_order;
-    const newSortB = item.sort_order;
+    const reordered = [...categoryItems];
+    reordered.splice(idx, 1);
+    reordered.splice(target, 0, item);
+    // Ties in sort_order would make the order ambiguous, so number them fresh from the lowest
+    let slots = categoryItems.map(i => i.sort_order);
+    if (new Set(slots).size !== slots.length) slots = slots.map((_, n) => slots[0] + n);
+    const changes = reordered
+      .map((i, n) => ({ id: i.id, sort_order: slots[n] }))
+      .filter((c, n) => reordered[n].sort_order !== c.sort_order);
+    if (changes.length === 0) return;
 
-    // Optimistic update
-    setMenuItems(prev => prev.map(i => {
-      if (i.id === itemId) return { ...i, sort_order: newSortA };
-      if (i.id === swapItem.id) return { ...i, sort_order: newSortB };
-      return i;
-    }));
+    const before = new Map(categoryItems.map(i => [i.id, i.sort_order]));
+    const after = new Map(changes.map(c => [c.id, c.sort_order]));
+    const ids = changes.map(c => c.id);
 
-    setSavingItems(prev => {
-      const next = new Set(prev);
-      next.add(itemId);
-      next.add(swapItem.id);
-      return next;
-    });
+    setMenuItems(prev => prev.map(i => (after.has(i.id) ? { ...i, sort_order: after.get(i.id)! } : i)));
+    setSavingItems(prev => new Set([...prev, ...ids]));
 
     try {
       const response = await fetch('/api/menu/manage', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: [
-            { id: itemId, sort_order: newSortA },
-            { id: swapItem.id, sort_order: newSortB },
-          ],
-          session_auth: true,
-        }),
+        body: JSON.stringify({ items: changes, session_auth: true }),
       });
       if (!response.ok) throw new Error('Failed to reorder');
     } catch {
-      // Rollback
-      setMenuItems(prev => prev.map(i => {
-        if (i.id === itemId) return { ...i, sort_order: newSortB };
-        if (i.id === swapItem.id) return { ...i, sort_order: newSortA };
-        return i;
-      }));
+      setMenuItems(prev => prev.map(i => (before.has(i.id) && after.has(i.id) ? { ...i, sort_order: before.get(i.id)! } : i)));
     } finally {
       setSavingItems(prev => {
         const next = new Set(prev);
-        next.delete(itemId);
-        next.delete(swapItem.id);
+        ids.forEach(id => next.delete(id));
         return next;
       });
     }
