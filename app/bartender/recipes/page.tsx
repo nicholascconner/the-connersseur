@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import BartenderGate from '@/components/recipes/BartenderGate';
 import BartenderNav from '@/components/BartenderNav';
 import BartenderFooter from '@/components/BartenderFooter';
-import { AuthorDots, StatusBadge } from '@/components/recipes/Badges';
+import { AuthorDots, AuthorKey, StatusBadge } from '@/components/recipes/Badges';
 import { CloseIcon, GlassArt, PlusIcon, SearchIcon } from '@/components/recipes/icons';
 import { api } from '@/lib/recipes/client';
 import type { RecipeBookEntry } from '@/types';
@@ -119,6 +119,8 @@ function RecipeBook() {
           <span className="flex items-center gap-1.5"><StatusBadge status="tonight" /> on the menu, recipe ready</span>
           <span className="flex items-center gap-1.5"><StatusBadge status="needs_recipe" /> on the menu, nothing written yet</span>
           <span className="flex items-center gap-1.5"><StatusBadge status="off_menu" /> in the book, not served tonight</span>
+          <span aria-hidden="true" className="hidden md:block w-px h-5 bg-line-strong" />
+          <AuthorKey />
         </div>
 
         {error && <p className="mt-6 text-brick font-semibold">{error}</p>}

@@ -24,20 +24,44 @@ const DOT: Record<RecipeAuthor, { letter: string; on: string; name: string }> = 
   classic: { letter: 'C', on: 'bg-ink text-paper-card', name: 'Classic' },
 };
 
+function Dot({ author, filled }: { author: RecipeAuthor; filled: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`w-6 h-6 shrink-0 rounded-full text-[11px] font-semibold flex items-center justify-center ${
+        filled ? DOT[author].on : 'border-[1.5px] border-dashed border-[#BFAA8C] text-[#8C7966]'
+      }`}
+    >
+      {DOT[author].letter}
+    </span>
+  );
+}
+
+/** Key for the E / N / C circles on the Recipe Book cards. */
+export function AuthorKey() {
+  return (
+    <>
+      {RECIPE_AUTHORS.map((a) => (
+        <span key={a} className="flex items-center gap-1.5">
+          <Dot author={a} filled />
+          {DOT[a].name === 'Classic' ? 'Classic recipe' : `${DOT[a].name}'s version`}
+        </span>
+      ))}
+      <span className="flex items-center gap-1.5">
+        <Dot author="nick" filled={false} />
+        dashed = not written yet
+      </span>
+    </>
+  );
+}
+
 export function AuthorDots({ authors }: { authors: RecipeAuthor[] }) {
   const has = new Set(authors);
   const label = authors.length ? `Versions: ${authors.map((a) => DOT[a].name).join(', ')}` : 'No versions yet';
   return (
     <div className="flex gap-1.5" role="img" aria-label={label}>
       {RECIPE_AUTHORS.map((a) => (
-        <span
-          key={a}
-          className={`w-6 h-6 rounded-full text-[11px] font-semibold flex items-center justify-center ${
-            has.has(a) ? DOT[a].on : 'border-[1.5px] border-dashed border-[#BFAA8C] text-[#8C7966]'
-          }`}
-        >
-          {DOT[a].letter}
-        </span>
+        <Dot key={a} author={a} filled={has.has(a)} />
       ))}
     </div>
   );
