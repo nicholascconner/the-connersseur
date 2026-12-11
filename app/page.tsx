@@ -181,6 +181,7 @@ function MenuContent() {
           </div>
         ) : (
           <div className="flex flex-col gap-8">
+            {!query && customPrompt}
             {categorized.map(([category, items]) => (
               <section
                 key={category}
