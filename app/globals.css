@@ -1,274 +1,263 @@
-@import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+  The Connerseur, 2026 refresh: warm paper, ink-brown text, brick red from the logo,
+  marigold accents. Fraunces for headings, Work Sans for text, Caveat for handwritten notes.
+*/
+
 @layer base {
   :root {
-    --burgundy: #8B1538;
-    --burgundy-dark: #6A0F2A;
-    --burgundy-light: #A8234D;
-    --gold: #FFD700;
-    --gold-light: #FFE44D;
-    --gold-dark: #D4AF37;
-    --cream: #F5F5DC;
-    --cream-light: #FAFAE8;
-    --cream-dark: #E8E8CF;
-    /* Card-stack design colors */
-    --bg-gradient-start: #F5F7FA;
-    --bg-gradient-end: #E8EBF0;
-    --text-primary: #1A202C;
-    --text-secondary: #718096;
-    --text-muted: #A0AEC0;
+    --paper: #F6EEE1;
+    --card: #FFFBF4;
+    --ink: #2A1B14;
+    --ink-soft: #4A3A30;
+    --ink-muted: #6E5A4C;
+    --line: #E6D8C3;
+    --line-strong: #D9C7AD;
+    --brick: #8E1410;
+    --brick-dark: #6B0E0B;
+    --marigold: #F2A900;
+    --olive: #5C6824;
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+    font-family: 'Work Sans', system-ui, sans-serif;
+    background: var(--paper);
     min-height: 100vh;
-    color: var(--text-primary);
+    color: var(--ink);
+  }
+
+  h1, h2, h3 {
+    font-family: 'Fraunces', Georgia, serif;
+    letter-spacing: -0.005em;
   }
 
   html {
     scroll-behavior: smooth;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--brick);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
-  /* Header gradient - Deep Charcoal */
+  /* Page header: light paper with a hairline, the logo sits on it */
   .header-gradient {
-    background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
   }
 
-  /* Marquee Logo Sign */
-  .marquee-sign {
-    background: linear-gradient(135deg, #8B1538 0%, #6A0F2A 100%);
-    border-radius: 90px 90px 90px 90px / 50px 50px 50px 50px;
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.3),
-      inset 0 2px 4px rgba(255, 255, 255, 0.1);
-    border: 3px solid rgba(255, 255, 255, 0.15);
+  /* Row of marigold dots, like a strand of bar lights */
+  .dot-rule {
+    height: 8px;
+    background-image: radial-gradient(circle, var(--marigold) 3px, transparent 3.5px);
+    background-size: 16px 8px;
+    background-repeat: repeat-x;
+    background-position: center;
   }
 
-  /* Marquee Light Bulbs */
-  .marquee-light {
-    background: #FFD700;
-    box-shadow: 0 0 8px #FFD700, 0 0 16px #FFA500;
-    animation: marquee-glow 2s ease-in-out infinite;
-  }
-
-  @keyframes marquee-glow {
-    0%, 100% {
-      opacity: 0.3;
-      transform: scale(0.8);
-      background: #B8860B;
-      box-shadow: 0 0 4px #B8860B;
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1);
-      background: #FFD700;
-      box-shadow: 0 0 12px #FFD700, 0 0 20px #FFA500;
-    }
-  }
-
-  /* Pacifico font utility */
   .font-pacifico {
     font-family: 'Pacifico', cursive;
   }
 
-  /* Card styles */
+  /* Cards */
+  .card,
+  .card-static {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+
   .card {
-    @apply bg-white rounded-2xl shadow-card;
-    transform: translateZ(0);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .card:hover {
-    transform: translateZ(20px) scale(1.02);
-    box-shadow: 0 15px 60px rgba(139, 21, 56, 0.15);
+    border-color: var(--line-strong);
+    box-shadow: 0 8px 24px rgba(42, 27, 20, 0.08);
   }
 
-  .card-static {
-    @apply bg-white rounded-2xl shadow-card;
-  }
-
-  /* Stat card styles */
   .stat-card {
-    @apply bg-white rounded-2xl p-8 shadow-card;
-    transform: translateZ(0);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 1.25rem 1.5rem;
   }
 
-  .stat-card:hover {
-    transform: translateZ(20px) scale(1.05);
-    box-shadow: 0 10px 60px rgba(139, 21, 56, 0.15);
-  }
-
-  /* Pill button styles */
+  /* Buttons */
   .btn-pill {
-    @apply px-7 py-3.5 rounded-full font-extrabold transition-all;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .btn-pill:hover {
-    transform: translateY(-4px) scale(1.05);
-  }
-
-  .btn-pill-gold {
-    @apply btn-pill bg-gold text-burgundy;
-    box-shadow: 0 4px 16px rgba(255, 215, 0, 0.4);
-  }
-
-  .btn-pill-gold:hover {
-    box-shadow: 0 8px 24px rgba(255, 215, 0, 0.5);
+    @apply inline-flex items-center justify-center gap-2 px-6 rounded-full font-semibold;
+    min-height: 44px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
   .btn-pill-burgundy {
-    @apply btn-pill bg-burgundy text-white;
-    box-shadow: 0 4px 16px rgba(139, 21, 56, 0.3);
+    @apply btn-pill;
+    background: var(--brick);
+    color: var(--card);
   }
 
   .btn-pill-burgundy:hover {
-    box-shadow: 0 8px 24px rgba(139, 21, 56, 0.4);
+    background: var(--brick-dark);
   }
 
-  /* Action buttons */
+  /* Secondary: outlined, quiet */
+  .btn-pill-gold {
+    @apply btn-pill;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+  }
+
+  .btn-pill-gold:hover {
+    background: #F1E5D1;
+  }
+
   .btn-action {
-    @apply flex-1 py-4 rounded-xl border-none font-extrabold cursor-pointer text-base uppercase tracking-wide;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .btn-action:hover {
-    transform: translateY(-4px);
+    @apply flex-1 rounded-xl border-none font-semibold cursor-pointer text-base;
+    min-height: 48px;
+    transition: background-color 0.15s ease;
   }
 
   .btn-start {
-    @apply btn-action text-white;
-    background: linear-gradient(135deg, #4299E1, #3182CE);
-    box-shadow: 0 4px 16px rgba(66, 153, 225, 0.3);
+    @apply btn-action;
+    background: var(--brick);
+    color: var(--card);
   }
 
   .btn-start:hover {
-    box-shadow: 0 8px 24px rgba(66, 153, 225, 0.4);
+    background: var(--brick-dark);
   }
 
   .btn-complete {
-    @apply btn-action text-white;
-    background: linear-gradient(135deg, #48BB78, #38A169);
-    box-shadow: 0 4px 16px rgba(72, 187, 120, 0.3);
+    @apply btn-action;
+    background: var(--olive);
+    color: var(--card);
   }
 
   .btn-complete:hover {
-    box-shadow: 0 8px 24px rgba(72, 187, 120, 0.4);
+    background: #4A5419;
   }
 
   .btn-cancel {
-    @apply py-4 px-5 rounded-xl border-none font-extrabold cursor-pointer text-base text-white;
-    background: linear-gradient(135deg, #F56565, #E53E3E);
-    box-shadow: 0 4px 16px rgba(245, 101, 101, 0.3);
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    @apply rounded-xl font-semibold cursor-pointer text-base px-4;
+    min-height: 48px;
+    background: transparent;
+    color: var(--ink-muted);
+    border: 1px solid var(--line-strong);
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   .btn-cancel:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(245, 101, 101, 0.4);
+    background: #F8E7E3;
+    color: var(--brick);
   }
 
   /* Status badges */
   .status-badge {
-    @apply inline-block px-4 py-2 rounded-full font-extrabold uppercase text-xs tracking-wider;
+    @apply inline-flex items-center px-3 py-1 rounded-full font-semibold text-xs;
   }
 
   .badge-new {
-    background: linear-gradient(135deg, #FFD700, #FFA500);
-    color: #8B1538;
+    background: #FBF1D6;
+    color: #7A4F00;
   }
 
   .badge-progress {
-    background: linear-gradient(135deg, #4299E1, #3182CE);
-    color: white;
+    background: #F8E7E3;
+    color: var(--brick);
   }
 
   .badge-completed {
-    background: linear-gradient(135deg, #48BB78, #38A169);
-    color: white;
+    background: #ECEFD9;
+    color: #47511B;
   }
 
   .badge-cancelled {
-    background: linear-gradient(135deg, #F56565, #E53E3E);
-    color: white;
+    background: #EFE4D2;
+    color: var(--ink-muted);
   }
 
-  /* Order number badge */
   .order-number-badge {
-    @apply px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wide;
-    background: #8B1538;
-    color: #FFD700;
+    @apply text-sm font-semibold;
+    color: var(--ink-muted);
   }
 
-  /* Search input */
+  /* Search */
   .search-input {
-    @apply w-full py-4 pl-14 pr-20 rounded-full text-base font-semibold;
-    border: 3px solid rgba(255, 215, 0, 0.3);
-    background: rgba(255, 255, 255, 0.95);
-    color: #1A202C;
-    box-shadow: 0 4px 16px rgba(139, 21, 56, 0.1);
-    transition: all 0.3s ease;
+    @apply w-full rounded-2xl text-base;
+    height: 48px;
+    padding-left: 2.75rem;
+    padding-right: 3rem;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    transition: border-color 0.15s ease;
   }
 
   .search-input:focus {
     outline: none;
-    border-color: #FFD700;
-    box-shadow: 0 6px 24px rgba(255, 215, 0, 0.3);
-    transform: translateY(-2px);
+    border-color: var(--ink-muted);
   }
 
   .search-input::placeholder {
-    color: #A0AEC0;
-    font-weight: 500;
+    color: #9C8573;
   }
 
-  /* Filter select */
   .filter-select {
-    @apply px-5 py-3 rounded-full text-base font-bold cursor-pointer;
-    background: rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(10px);
-    border: 2px solid rgba(255, 215, 0, 0.3);
-    color: #FFFFFF;
+    @apply px-4 rounded-full text-[15px] font-medium cursor-pointer;
+    height: 40px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
   }
 
-  /* Drink item in order */
+  /* Drink line inside an order */
   .drink-item {
-    @apply p-4 rounded-xl mb-3;
-    background: linear-gradient(135deg, #F7FAFC, #EDF2F7);
-    border-left: 4px solid #8B1538;
+    @apply px-3 py-2.5 rounded-xl mb-2;
+    background: var(--paper);
   }
 
-  /* Column header */
   .column-header {
-    @apply text-lg font-extrabold mb-5 py-4 px-6 rounded-2xl flex items-center gap-3;
-    background: white;
-    color: #1A202C;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    @apply text-xl mb-4 flex items-center gap-2;
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 700;
+    color: var(--ink);
   }
 
-  /* Category header for menu sections */
   .category-header {
-    @apply text-xl font-extrabold py-4 px-8 rounded-2xl flex items-center justify-center gap-3;
-    background: linear-gradient(135deg, rgba(139, 21, 56, 0.08) 0%, rgba(139, 21, 56, 0.04) 100%);
-    color: #8B1538;
-    border: 2px solid rgba(139, 21, 56, 0.12);
-    box-shadow: 0 4px 12px rgba(139, 21, 56, 0.06);
+    @apply text-[15px] font-bold text-center uppercase;
+    font-family: 'Fraunces', Georgia, serif;
+    letter-spacing: 0.2em;
+    color: var(--brick);
   }
 
-  /* Group name badge */
   .group-badge {
-    @apply inline-block text-xs px-3.5 py-1.5 rounded-full mb-5 font-bold;
-    color: #8B1538;
-    background: rgba(139, 21, 56, 0.1);
+    @apply inline-block text-sm mb-3;
+    color: var(--ink-muted);
+  }
+
+  /* Fields */
+  .field {
+    @apply w-full rounded-xl px-4 text-base;
+    min-height: 46px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--ink-muted);
+  }
+
+  .field-label {
+    @apply block text-sm font-semibold mb-1.5;
+    color: var(--ink-soft);
   }
 }
 

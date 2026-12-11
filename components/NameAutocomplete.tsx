@@ -44,8 +44,8 @@ export default function NameAutocomplete({ value, onChange, required = false }: 
 
   return (
     <div ref={containerRef} className="relative">
-      <label htmlFor="guest-name" className="block text-sm font-medium text-gray-700 mb-2">
-        Your Name {required && <span className="text-red-500">*</span>}
+      <label htmlFor="guest-name" className="field-label">
+        Your name
       </label>
       <input
         ref={inputRef}
@@ -57,19 +57,20 @@ export default function NameAutocomplete({ value, onChange, required = false }: 
           setShowSuggestions(true);
         }}
         onFocus={() => setShowSuggestions(true)}
-        placeholder="Enter your name"
+        placeholder="First name is fine"
+        autoComplete="given-name"
         required={required}
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-base focus:ring-2 focus:ring-burgundy focus:border-transparent"
+        className="field"
       />
 
       {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+        <div className="absolute z-10 w-full mt-1 bg-paper-card border border-line-strong rounded-xl shadow-card max-h-48 overflow-y-auto">
           {suggestions.map((suggestion, index) => (
             <button
               key={index}
               type="button"
               onClick={() => handleSelect(suggestion)}
-              className="w-full text-left px-4 py-2 hover:bg-burgundy hover:text-white transition-colors"
+              className="w-full text-left px-4 min-h-[44px] hover:bg-paper-deep transition-colors"
             >
               {suggestion}
             </button>

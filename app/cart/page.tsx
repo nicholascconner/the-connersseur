@@ -8,6 +8,7 @@ import CartItem from '@/components/CartItem';
 import NameAutocomplete from '@/components/NameAutocomplete';
 import OrderConfirmationModal from '@/components/OrderConfirmationModal';
 import { CreateOrderRequest } from '@/types';
+import GuestPageHeader from '@/components/GuestPageHeader';
 
 function CartContent() {
   const router = useRouter();
@@ -87,72 +88,63 @@ function CartContent() {
     }
   };
 
-  return (
-    <div className="min-h-screen pb-12">
-      {/* Header */}
-      <header className="header-gradient py-8 px-6 mb-8">
-        <div className="max-w-2xl mx-auto">
-          <Link href="/" className="text-white/80 hover:text-white font-semibold transition-colors">
-            ← Back to Menu
-          </Link>
-          <h1 className="text-4xl font-extrabold text-gold mt-4" style={{ textShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
-            Your Cart
-          </h1>
-        </div>
-      </header>
+  const fieldClass = 'field';
 
-      <div className="max-w-2xl mx-auto px-6">
+  return (
+    <div className="min-h-screen pb-16">
+      <GuestPageHeader title="Your order" note={items.length ? 'Almost there.' : undefined} />
+
+      <div className="max-w-2xl mx-auto px-5 md:px-6 pt-6">
         {items.length === 0 ? (
-          <div className="card-static p-12 text-center">
-            <p className="text-gray-500 mb-6 font-semibold">Your cart is empty</p>
+          <div className="card-static p-10 text-center">
+            <p className="font-hand text-3xl text-ink-muted mb-5">Nothing poured yet.</p>
             <Link href="/" className="btn-pill-burgundy">
-              Browse Menu
+              Back to the menu
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
-            {/* Cart Items */}
-            <div className="mb-8">
-              <div className="column-header mb-6">
-                Items
-                <span className="status-badge badge-new">{itemCount}</span>
+          <form onSubmit={handleSubmit} noValidate>
+            <section aria-labelledby="drinks-h" className="mb-8">
+              <div className="flex items-baseline justify-between mb-3">
+                <h2 id="drinks-h" className="font-display font-bold text-xl">
+                  {itemCount} {itemCount === 1 ? 'drink' : 'drinks'}
+                </h2>
+                <Link href="/" className="text-[15px] font-medium text-brick py-2">+ Add more</Link>
               </div>
-              {items.map((item, index) => (
-                <CartItem
-                  key={index}
-                  item={item}
-                  index={index}
-                  onUpdateQuantity={updateQuantity}
-                  onUpdateNotes={updateNotes}
-                  onRemove={removeFromCart}
-                />
-              ))}
-            </div>
+              <div className="flex flex-col gap-3">
+                {items.map((item, index) => (
+                  <CartItem
+                    key={index}
+                    item={item}
+                    index={index}
+                    onUpdateQuantity={updateQuantity}
+                    onUpdateNotes={updateNotes}
+                    onRemove={removeFromCart}
+                  />
+                ))}
+              </div>
+            </section>
 
-            {/* Guest Information */}
-            <div className="card-static p-8 mb-8">
-              <h2 className="text-xl font-extrabold text-gray-800 mb-6">Your Information</h2>
+            <section aria-labelledby="who-h" className="card-static p-5 md:p-7 mb-6">
+              <h2 id="who-h" className="font-display font-bold text-xl mb-4">Who&apos;s it for?</h2>
 
-              <div className="mb-6">
-                <NameAutocomplete
-                  value={guestName}
-                  onChange={setGuestName}
-                  required
-                />
+              <div className="mb-5">
+                <NameAutocomplete value={guestName} onChange={setGuestName} required />
               </div>
 
-              <div className="mb-6">
-                <label htmlFor="phone-number" className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">
-                  Phone Number <span className="text-burgundy font-normal normal-case">*required for order updates</span>
+              <div className="mb-5">
+                <label htmlFor="phone-number" className="field-label">
+                  Phone number <span className="font-normal text-ink-muted">for a text when it&apos;s ready</span>
                 </label>
                 <input
                   type="tel"
                   id="phone-number"
+                  autoComplete="tel"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="(469) 555-1234"
                   required
-                  className="w-full border-2 border-gray-200 rounded-xl px-4 py-4 text-base focus:border-gold focus:outline-none font-semibold"
+                  className={fieldClass}
                 />
                 <div className="mt-3 flex items-start gap-3">
                   <input
@@ -160,50 +152,48 @@ function CartContent() {
                     id="sms-consent"
                     checked={smsConsent}
                     onChange={(e) => setSmsConsent(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 cursor-pointer accent-burgundy flex-shrink-0"
+                    className="mt-0.5 h-5 w-5 cursor-pointer accent-brick flex-shrink-0"
                   />
-                  <label htmlFor="sms-consent" className="text-xs text-gray-500 font-semibold cursor-pointer">
+                  <label htmlFor="sms-consent" className="text-xs leading-relaxed text-ink-muted cursor-pointer">
                     I agree to receive text message notifications about my drink order status and updates from The Connerseur. Msg & data rates may apply. Reply STOP to opt out.{' '}
-                    <Link href="/privacy" className="underline hover:text-gray-600">Privacy Policy</Link>
+                    <Link href="/privacy" className="underline hover:text-ink">Privacy Policy</Link>
                     {' '}|{' '}
-                    <Link href="/terms" className="underline hover:text-gray-600">Terms</Link>
+                    <Link href="/terms" className="underline hover:text-ink">Terms</Link>
                   </label>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="group-name" className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">
-                  Group Name (Optional)
+                <label htmlFor="group-name" className="field-label">
+                  Group <span className="font-normal text-ink-muted">(optional)</span>
                 </label>
                 <input
                   type="text"
                   id="group-name"
                   value={groupName}
                   onChange={(e) => setGroupName(e.target.value)}
-                  placeholder="e.g., Smith Family, Birthday Party"
-                  className="w-full border-2 border-gray-200 rounded-xl px-4 py-4 text-base focus:border-gold focus:outline-none font-semibold"
+                  placeholder="e.g. Smith Family, Birthday Party"
+                  className={fieldClass}
                 />
               </div>
-            </div>
+            </section>
 
-            {/* Error Message */}
             {error && (
-              <div className="bg-red-50 border-2 border-red-200 text-red-700 px-6 py-4 rounded-xl mb-6 font-semibold">
+              <div role="alert" className="bg-[#F8E7E3] border border-[#E9C4BC] text-brick px-5 py-3.5 rounded-xl mb-5 font-medium">
                 {error}
               </div>
             )}
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={submitting || items.length === 0}
-              className="btn-pill-burgundy w-full text-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-14 rounded-2xl bg-brick text-paper-card font-semibold text-lg hover:bg-brick-dark disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {submitting ? 'Submitting Order...' : 'Submit Order'}
+              {submitting ? 'Sending to the bar…' : 'Send to the bar'}
             </button>
 
-            <p className="text-sm text-gray-500 text-center mt-6 font-semibold">
-              Your order will be sent to the bartender immediately
+            <p className="text-sm text-ink-muted text-center mt-4">
+              Your order goes straight to the bartender.
             </p>
           </form>
         )}

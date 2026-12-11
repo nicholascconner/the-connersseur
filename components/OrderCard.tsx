@@ -112,125 +112,115 @@ function printOrderTicket(order: OrderWithItems) {
 export default function OrderCard({ order, onStatusChange, selected = false, onToggleSelect, recipeIds, onViewRecipe }: OrderCardProps) {
   const isOld = isOrderOld(order.created_at);
   const isCompleted = order.status === 'completed';
+  const isCancelled = order.status === 'cancelled';
+  const isOpen = order.status === 'new' || order.status === 'in_progress';
+  const late = isOld && isOpen;
+
+  if (isCompleted || isCancelled) {
+    // Compact line for poured / cancelled orders
+    return (
+      <div className={`flex items-center gap-3 px-4 py-3 rounded-[14px] bg-paper-tan text-sm ${selected ? 'ring-2 ring-ink' : ''}`}>
+        {onToggleSelect && (
+          <input type="checkbox" checked={selected} onChange={() => onToggleSelect(order.id)} aria-label={`Select order ${order.order_number}`} className="w-5 h-5 accent-brick" />
+        )}
+        <div className="flex-1 min-w-0">
+          <span className="font-semibold text-ink">{order.guest_name}</span>
+          <span className="text-ink-soft"> · {order.order_items.map((i) => `${i.item_name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}</span>
+          {isCancelled && <span className="ml-2 status-badge badge-cancelled">Cancelled</span>}
+        </div>
+        <span className="text-[13px] text-ink-muted whitespace-nowrap">{formatTime(order.created_at)}</span>
+        <button type="button" onClick={() => printOrderTicket(order)} aria-label={`Print ticket for order ${order.order_number}`} className="w-9 h-9 -mr-1 rounded-lg flex items-center justify-center text-ink-muted hover:bg-paper-deep">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" /></svg>
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={`
-        bg-white rounded-2xl p-7 mb-5 shadow-card cursor-pointer
-        transition-all duration-300
-        ${isOld && !isCompleted ? 'ring-2 ring-red-400' : ''}
-        ${selected ? 'ring-4 ring-blue-500' : ''}
-        ${isCompleted ? 'opacity-70' : 'hover:shadow-card-hover hover:scale-[1.02]'}
-      `}
-      style={{ transform: 'translateZ(0)' }}
+    <article
+      className={`bg-paper-card rounded-[18px] p-4 flex flex-col gap-3 border ${
+        late ? 'border-brick border-[1.5px]' : 'border-line'
+      } ${selected ? 'ring-2 ring-ink' : ''}`}
     >
-      {/* Header Row */}
-      <div className="flex justify-between items-center mb-5">
-        <div className="flex items-center gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline gap-2 min-w-0">
           {onToggleSelect && (
             <input
               type="checkbox"
               checked={selected}
               onChange={() => onToggleSelect(order.id)}
-              className="w-5 h-5 cursor-pointer accent-burgundy"
+              aria-label={`Select order ${order.order_number}`}
+              className="w-5 h-5 self-center accent-brick"
             />
           )}
-          <span className="order-number-badge">#{order.order_number}</span>
+          <h3 className="font-display font-bold text-xl text-ink truncate">{order.guest_name}</h3>
+          {order.group_name && <span className="text-[13px] text-ink-muted truncate">· {order.group_name}</span>}
         </div>
-        <span className="text-sm text-gray-400 font-semibold">
-          {formatTime(order.created_at)}
-          {isOld && !isCompleted && (
-            <span className="ml-2 text-red-500 font-bold">
-              ({getRelativeTime(order.created_at)})
-            </span>
-          )}
+        <span className={`text-[13px] whitespace-nowrap ${late ? 'text-brick font-semibold' : 'text-ink-muted'}`}>
+          #{order.order_number} · {late ? getRelativeTime(order.created_at) : formatTime(order.created_at)}
         </span>
       </div>
 
-      {/* Guest Name */}
-      <h3 className="text-2xl font-extrabold text-gray-800 mb-2 leading-tight">
-        {order.guest_name}
-      </h3>
-
-      {/* Group Name Badge */}
-      {order.group_name && (
-        <span className="group-badge">
-          {order.group_name}
-        </span>
-      )}
-
-      {/* Drinks List */}
-      <div className="mb-6">
-        {order.order_items.map((item) => (
-          <div key={item.id} className="drink-item">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-gray-800 text-base flex-1">
-                {item.quantity}x {item.item_name}
-              </span>
-              {item.is_custom && (
-                <span className="text-xs bg-gold text-burgundy-dark px-2 py-0.5 rounded-full font-bold">
-                  CUSTOM
+      <ul className="flex flex-col gap-2">
+        {order.order_items.map((item) => {
+          const hasRecipe = !item.is_custom && item.menu_item_id && recipeIds?.has(item.menu_item_id) && onViewRecipe;
+          return (
+            <li key={item.id} className="flex items-center gap-2.5 px-3 py-2.5 bg-paper rounded-xl">
+              <div className="flex-1 min-w-0">
+                <span className="font-semibold text-[15px] text-ink">
+                  {item.quantity}× {item.is_custom ? 'Custom' : item.item_name}
                 </span>
-              )}
-              {!item.is_custom && item.menu_item_id && recipeIds?.has(item.menu_item_id) && onViewRecipe && (
+                {item.is_custom && <span className="block text-[13px] text-ink-muted">&ldquo;{item.item_name}&rdquo;</span>}
+                {item.notes && <span className="block text-[13px] text-ink-muted">{item.notes}</span>}
+              </div>
+              {hasRecipe ? (
                 <button
                   type="button"
-                  onClick={() => onViewRecipe(item, order)}
-                  className="shrink-0 h-10 px-3 rounded-[10px] border border-line-strong bg-paper-card text-brick font-semibold text-sm flex items-center gap-1.5"
+                  onClick={() => onViewRecipe!(item, order)}
+                  className="shrink-0 h-10 px-3 rounded-[10px] border border-line-strong bg-paper-card text-brick font-semibold text-sm flex items-center gap-1.5 hover:bg-paper-deep"
                 >
                   <BookIcon size={16} />
                   Recipe
                 </button>
-              )}
-            </div>
-            {item.notes && (
-              <p className="text-sm text-gray-500 mt-1 italic">
-                &quot;{item.notes}&quot;
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
+              ) : item.is_custom ? (
+                <span className="shrink-0 text-xs italic text-ink-muted">no recipe</span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col gap-3">
-        <div className="flex gap-3">
-          {order.status === 'new' && (
-            <button
-              onClick={() => onStatusChange(order.id, 'in_progress')}
-              className="btn-start"
-            >
-              Start
-            </button>
-          )}
-
-          {order.status === 'in_progress' && (
-            <button
-              onClick={() => onStatusChange(order.id, 'completed')}
-              className="btn-complete"
-            >
-              Complete
-            </button>
-          )}
-
-          {(order.status === 'new' || order.status === 'in_progress') && (
-            <button
-              onClick={() => onStatusChange(order.id, 'cancelled')}
-              className="btn-cancel"
-            >
-              Cancel
-            </button>
-          )}
-        </div>
-
-        {/* Print Button */}
+      <div className="flex gap-2.5">
+        {order.status === 'new' && (
+          <button type="button" onClick={() => onStatusChange(order.id, 'in_progress')} className="btn-start">
+            Start making
+          </button>
+        )}
+        {order.status === 'in_progress' && (
+          <button type="button" onClick={() => onStatusChange(order.id, 'completed')} className="btn-complete flex items-center justify-center gap-2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+            Complete drink
+          </button>
+        )}
         <button
+          type="button"
           onClick={() => printOrderTicket(order)}
-          className="w-full py-3 rounded-xl bg-gray-100 text-gray-600 font-bold text-sm hover:bg-gray-200 transition-colors"
+          aria-label={`Print ticket for order ${order.order_number}`}
+          className="w-12 h-12 shrink-0 rounded-xl border border-line-strong text-ink-muted flex items-center justify-center hover:bg-paper-deep"
         >
-          Print Ticket
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" /></svg>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm(`Cancel ${order.guest_name}'s order #${order.order_number}?`)) onStatusChange(order.id, 'cancelled');
+          }}
+          aria-label={`Cancel order ${order.order_number}`}
+          className="w-12 h-12 shrink-0 rounded-xl border border-line-strong text-ink-muted flex items-center justify-center hover:bg-[#F8E7E3] hover:text-brick"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
-    </div>
+    </article>
   );
 }

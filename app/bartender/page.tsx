@@ -3,11 +3,10 @@
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import MarqueeLogo from '@/components/MarqueeLogo';
+import BartenderNav from '@/components/BartenderNav';
 import FilterDropdown from '@/components/FilterDropdown';
 import { useRealtimeOrders } from '@/lib/hooks/useRealtimeOrders';
 import OrderCard from '@/components/OrderCard';
-import StatsCard from '@/components/StatsCard';
 import { OrderStatus } from '@/types';
 import { DateFilter, getFilterLabel } from '@/lib/utils/dateFilters';
 import RecipeModal from '@/components/recipes/RecipeModal';
@@ -205,75 +204,48 @@ function BartenderDashboardContent() {
   };
 
   if (!authChecked) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-burgundy text-xl font-bold">Loading...</div>
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center font-hand text-2xl text-ink-muted">One sec…</div>;
   }
 
   // Login Screen
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%)' }}>
-        <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-10 max-w-md w-full">
-          <div className="text-center mb-6 sm:mb-8">
-            <MarqueeLogo size="medium" />
-            <p className="text-gray-600 font-semibold mt-3 sm:mt-4">Bartender Dashboard</p>
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <form onSubmit={handleLogin} className="w-full max-w-sm bg-paper-card border border-line rounded-[22px] p-7 flex flex-col gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-connerseur.png" alt="The Connerseur" className="w-52 mx-auto" />
+          <p className="text-center font-hand text-2xl text-ink-muted -mt-1">Bartenders only past this point.</p>
+          <div>
+            <label htmlFor="password" className="field-label">Password</label>
+            <input
+              id="password"
+              type="password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              className="field h-12"
+              autoFocus
+            />
           </div>
-
-          <form onSubmit={handleLogin}>
-            <div className="mb-4 sm:mb-6">
-              <label htmlFor="password" className="block text-gray-700 font-bold mb-2 text-sm uppercase tracking-wide">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                className="w-full px-4 sm:px-5 py-3 sm:py-4 border-2 border-gray-200 rounded-2xl focus:border-gold focus:outline-none font-semibold text-base sm:text-lg"
-                placeholder="Enter password"
-                autoFocus
-              />
-            </div>
-
-            {loginError && (
-              <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-red-50 border-2 border-red-200 text-red-700 rounded-xl font-semibold text-sm sm:text-base">
-                {loginError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="btn-pill-burgundy w-full text-base sm:text-lg"
-            >
-              Log In
-            </button>
-          </form>
-
-          <div className="mt-6 sm:mt-8 text-center">
-            <Link href="/" className="text-gray-500 hover:text-burgundy font-semibold transition-colors">
-              ← Back to Menu
-            </Link>
-          </div>
-        </div>
+          {loginError && <p role="alert" className="text-sm font-semibold text-brick">{loginError}</p>}
+          <button type="submit" disabled={!passwordInput} className="h-12 rounded-xl bg-brick text-paper-card font-semibold hover:bg-brick-dark disabled:opacity-60">
+            Sign in
+          </button>
+          <Link href="/" className="text-center text-sm text-ink-muted hover:text-brick py-2">
+            ← Back to the menu
+          </Link>
+        </form>
       </div>
     );
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-burgundy text-xl font-bold">Loading dashboard...</div>
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center font-hand text-2xl text-ink-muted">Opening the bar…</div>;
   }
 
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-red-600 text-xl font-bold">{error}</div>
+        <div className="card-static p-8 text-center max-w-sm"><p className="font-display font-bold text-xl">The orders didn&apos;t load.</p><p className="mt-1 text-ink-soft">{error}</p></div>
       </div>
     );
   }
@@ -301,15 +273,20 @@ function BartenderDashboardContent() {
   const inProgressOrders = filteredOrders.filter((o) => o.status === 'in_progress');
   const completedOrders = filteredOrders.filter((o) => o.status === 'completed');
   const cancelledOrders = filteredOrders.filter((o) => o.status === 'cancelled');
-  const completedLabel = dateFilter === 'all' ? 'Completed' : `Completed ${getFilterLabel(dateFilter)}`;
 
   // Calculate total drinks
   const totalDrinks = filteredOrders.reduce((sum, order) => {
     return sum + order.order_items.reduce((itemSum, item) => itemSum + item.quantity, 0);
   }, 0);
 
+  const columns: { key: string; title: string; dot: string; orders: OrderWithItems[]; empty: string }[] = [
+    { key: 'new', title: 'New', dot: 'bg-marigold', orders: newOrders, empty: 'Quiet for now.' },
+    { key: 'making', title: 'Making', dot: 'bg-brick', orders: inProgressOrders, empty: 'Nothing on the bar.' },
+    { key: 'done', title: dateFilter === 'all' ? 'Poured' : `Poured ${getFilterLabel(dateFilter).toLowerCase()}`, dot: 'bg-olive', orders: completedOrders, empty: 'Nothing poured yet.' },
+  ];
+
   return (
-    <div className="min-h-screen pb-12">
+    <div className="min-h-screen pb-16">
       {openRecipe && (
         <RecipeModal
           menuItemId={openRecipe.menuItemId}
@@ -319,191 +296,115 @@ function BartenderDashboardContent() {
         />
       )}
 
-      {/* Toast Notification */}
+      {/* New order toast */}
       {showToast && (
-        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 bg-green-500 text-white px-8 py-5 rounded-2xl shadow-2xl animate-bounce">
-          <div className="text-lg font-extrabold">New Order Received!</div>
+        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-ink text-paper-card px-6 py-4 rounded-2xl shadow-[0_10px_30px_rgba(42,27,20,0.25)] flex items-center gap-3">
+          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-marigold animate-pulse" />
+          <span className="font-semibold">New order in</span>
         </div>
       )}
 
-      {/* Header */}
-      <header className="header-gradient py-8 px-6">
-        <div className="max-w-7xl mx-auto">
-          {/* Top Row - Buttons */}
-          <div className="flex justify-end gap-3 mb-4">
-            <button onClick={handleExportOrders} className="btn-pill-gold text-sm">
-              Export
-            </button>
-            <Link href="/bartender/recipes" className="btn-pill-gold text-sm">
-              Recipe Book
-            </Link>
-            <Link href="/bartender/menu" className="btn-pill-gold text-sm">
-              Manage Menu
-            </Link>
-            <Link href="/" className="btn-pill-gold text-sm">
-              Menu
-            </Link>
+      <BartenderNav
+        right={
+          <div className="flex items-center gap-5 text-sm text-ink-muted">
+            <span><strong className="font-display text-[22px] text-brick">{newOrders.length}</strong> new</span>
+            <span><strong className="font-display text-[22px] text-ink">{inProgressOrders.length}</strong> making</span>
+            <span className="hidden sm:inline"><strong className="font-display text-[22px] text-olive">{totalDrinks}</strong> drinks</span>
           </div>
+        }
+      />
 
-          {/* Centered Logo */}
-          <div className="text-center mb-7">
-            <MarqueeLogo size="small" />
-            <p className="text-white/90 font-bold mt-3 text-xl">Bartender Dashboard</p>
-          </div>
-
-          {/* Filter Row */}
-          <div className="flex justify-center items-center gap-4 mb-6">
-            <FilterDropdown
-              value={dateFilter}
-              onChange={(value) => setDateFilter(value as DateFilter)}
-              options={[
-                { value: 'today', label: 'Today' },
-                { value: 'week', label: 'This Week' },
-                { value: 'month', label: 'This Month' },
-                { value: 'all', label: 'All Time' },
-              ]}
-            />
-          </div>
-
-          {/* Search Section */}
-          <div className="max-w-3xl mx-auto">
-            <div className="flex items-center gap-4">
-              <div className="flex-1 relative">
-                <span className="absolute left-5 top-1/2 -translate-y-1/2 text-xl">🔍</span>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by guest, order #, or drink..."
-                  className="search-input"
-                />
-                <span className="absolute right-5 top-1/2 -translate-y-1/2 bg-burgundy text-gold px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide">
-                  {searchQuery ? `${filteredOrders.length}` : 'Live'}
-                </span>
-              </div>
-              <button
-                onClick={() => {
-                  setBulkActionMode(!bulkActionMode);
-                  if (bulkActionMode) setSelectedOrders(new Set());
-                }}
-                className="btn-pill-gold text-sm"
-              >
-                {bulkActionMode ? '✓ Bulk ON' : 'Bulk'}
-              </button>
-            </div>
-          </div>
-
-          {/* Bulk Actions Bar */}
-          {bulkActionMode && (
-            <div className="mt-6 bg-blue-600 text-white py-4 px-8 rounded-2xl flex items-center justify-between max-w-2xl mx-auto">
-              <div className="font-bold">
-                {selectedOrders.size} order{selectedOrders.size !== 1 ? 's' : ''} selected
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => handleBulkStatusChange('completed')}
-                  className="btn-complete text-sm px-6"
-                  disabled={selectedOrders.size === 0}
-                >
-                  Complete All
-                </button>
-                <button
-                  onClick={() => handleBulkStatusChange('cancelled')}
-                  className="btn-cancel text-sm px-6"
-                  disabled={selectedOrders.size === 0}
-                >
-                  Cancel All
-                </button>
-              </div>
-            </div>
+      {/* Toolbar */}
+      <div className="max-w-7xl mx-auto px-4 md:px-7 pt-5 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <svg className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5A4C" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Guest, order #, or drink"
+            aria-label="Search orders"
+            className="search-input"
+          />
+          {searchQuery && (
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">{filteredOrders.length}</span>
           )}
         </div>
-      </header>
-
-      {/* Stats Grid */}
-      <div className="max-w-7xl mx-auto px-6 -mt-6">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-          <StatsCard label="Total Drinks" count={totalDrinks} icon="🍸" />
-          <StatsCard label="Total Orders" count={filteredOrders.length} icon="📊" />
-          <StatsCard label="New" count={newOrders.length} icon="🆕" />
-          <StatsCard label="In Progress" count={inProgressOrders.length} icon="⏳" />
-          <StatsCard label="Completed" count={completedOrders.length} icon="✅" />
-          <StatsCard label="Cancelled" count={cancelledOrders.length} icon="❌" />
-        </div>
+        <FilterDropdown
+          value={dateFilter}
+          onChange={(value) => setDateFilter(value as DateFilter)}
+          options={[
+            { value: 'today', label: 'Today' },
+            { value: 'week', label: 'This week' },
+            { value: 'month', label: 'This month' },
+            { value: 'all', label: 'All time' },
+          ]}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            setBulkActionMode(!bulkActionMode);
+            if (bulkActionMode) setSelectedOrders(new Set());
+          }}
+          aria-pressed={bulkActionMode}
+          className={`h-10 px-4 rounded-full text-[15px] font-medium border ${bulkActionMode ? 'bg-ink text-paper-card border-ink' : 'border-line-strong text-ink hover:bg-paper-deep'}`}
+        >
+          Select
+        </button>
+        <button type="button" onClick={handleExportOrders} className="h-10 px-4 rounded-full text-[15px] font-medium border border-line-strong text-ink hover:bg-paper-deep">
+          Export
+        </button>
       </div>
 
-      {/* Orders Grid */}
-      <div className="max-w-7xl mx-auto px-6 pt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
-          {/* New Orders Column */}
-          <div>
-            <div className="column-header">
-              🆕 New Orders
-              <span className="status-badge badge-new">{newOrders.length}</span>
-            </div>
-            {newOrders.length === 0 ? (
-              <p className="text-gray-400 text-center py-12 font-semibold">No new orders</p>
-            ) : (
-              newOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onStatusChange={handleStatusChange}
-                  selected={selectedOrders.has(order.id)}
-                  onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
-                  recipeIds={recipeIds}
-                  onViewRecipe={handleViewRecipe}
-                />
-              ))
-            )}
-          </div>
-
-          {/* In Progress Column */}
-          <div>
-            <div className="column-header">
-              ⏳ In Progress
-              <span className="status-badge badge-progress">{inProgressOrders.length}</span>
-            </div>
-            {inProgressOrders.length === 0 ? (
-              <p className="text-gray-400 text-center py-12 font-semibold">No orders in progress</p>
-            ) : (
-              inProgressOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onStatusChange={handleStatusChange}
-                  selected={selectedOrders.has(order.id)}
-                  onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
-                  recipeIds={recipeIds}
-                  onViewRecipe={handleViewRecipe}
-                />
-              ))
-            )}
-          </div>
-
-          {/* Completed Column */}
-          <div>
-            <div className="column-header">
-              ✅ {completedLabel}
-              <span className="status-badge badge-completed">{completedOrders.length}</span>
-            </div>
-            {completedOrders.length === 0 ? (
-              <p className="text-gray-400 text-center py-12 font-semibold">No completed orders</p>
-            ) : (
-              completedOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onStatusChange={handleStatusChange}
-                  selected={selectedOrders.has(order.id)}
-                  onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
-                  recipeIds={recipeIds}
-                  onViewRecipe={handleViewRecipe}
-                />
-              ))
-            )}
+      {bulkActionMode && (
+        <div className="max-w-7xl mx-auto px-4 md:px-7 pt-3">
+          <div className="bg-paper-card border border-line rounded-2xl px-5 py-3 flex flex-wrap items-center gap-3">
+            <span className="font-semibold flex-1">
+              {selectedOrders.size} order{selectedOrders.size !== 1 ? 's' : ''} selected
+            </span>
+            <button onClick={() => handleBulkStatusChange('completed')} disabled={selectedOrders.size === 0} className="h-10 px-4 rounded-xl bg-olive text-paper-card font-semibold disabled:opacity-50">
+              Mark poured
+            </button>
+            <button onClick={() => handleBulkStatusChange('cancelled')} disabled={selectedOrders.size === 0} className="h-10 px-4 rounded-xl border border-line-strong text-ink-muted font-semibold hover:text-brick disabled:opacity-50">
+              Cancel orders
+            </button>
           </div>
         </div>
+      )}
+
+      {/* Order columns */}
+      <div className="max-w-7xl mx-auto px-4 md:px-7 pt-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {columns.map((col) => (
+            <section key={col.key} aria-labelledby={`col-${col.key}`} className={col.key === 'done' ? 'md:col-span-2 lg:col-span-1' : ''}>
+              <h2 id={`col-${col.key}`} className="column-header">
+                <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
+                {col.title}
+                <span className="ml-1 font-body font-medium text-base text-ink-muted">{col.orders.length}</span>
+              </h2>
+              {col.orders.length === 0 ? (
+                <p className="py-10 text-center font-hand text-2xl text-ink-muted">{col.empty}</p>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {col.orders.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      onStatusChange={handleStatusChange}
+                      selected={selectedOrders.has(order.id)}
+                      onToggleSelect={bulkActionMode ? handleToggleSelect : undefined}
+                      recipeIds={recipeIds}
+                      onViewRecipe={handleViewRecipe}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+        {cancelledOrders.length > 0 && (
+          <p className="mt-8 text-sm text-ink-muted">{cancelledOrders.length} cancelled {cancelledOrders.length === 1 ? 'order' : 'orders'} in this period.</p>
+        )}
       </div>
     </div>
   );
@@ -512,9 +413,7 @@ function BartenderDashboardContent() {
 export default function BartenderDashboard() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-burgundy text-xl font-bold">Loading...</div>
-      </div>
+      <div className="min-h-screen flex items-center justify-center font-hand text-2xl text-ink-muted">One sec…</div>
     }>
       <BartenderDashboardContent />
     </Suspense>
