@@ -3,9 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 // Christmas 2026: the wrapped gift card's QR code opens /bartender/recipes.
-// Nick's poem shows ONE time only: the first tap of the button records it on the
-// server (/api/poem) and it never shows again on any device.
-const LOCAL_KEY = 'xmas_2026_poem_seen';
+// Nick's poem shows every time that page is opened, until /api/poem turns it off on Dec 26.
 
 const COUPLETS: [string, string][] = [
   ['From 3/24 to 12/20 2026', 'The Connerseur orders totaled 96'],
@@ -23,14 +21,8 @@ const COUPLETS: [string, string][] = [
 
 export default function ChristmasPoem({ children }: { children: ReactNode }) {
   const [show, setShow] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    let seenHere = false;
-    try {
-      seenHere = localStorage.getItem(LOCAL_KEY) === '1';
-    } catch {}
-    if (seenHere) return setShow(false);
     fetch('/api/poem', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setShow(!!d.show))
@@ -40,12 +32,7 @@ export default function ChristmasPoem({ children }: { children: ReactNode }) {
   if (show === null) return <div className="min-h-screen bg-paper" />;
   if (!show) return <>{children}</>;
 
-  const done = async () => {
-    setBusy(true);
-    try {
-      localStorage.setItem(LOCAL_KEY, '1');
-    } catch {}
-    await fetch('/api/poem', { method: 'POST' }).catch(() => {});
+  const done = () => {
     window.scrollTo(0, 0);
     setShow(false);
   };
@@ -77,12 +64,11 @@ export default function ChristmasPoem({ children }: { children: ReactNode }) {
         <p className="mt-8 text-center font-hand text-3xl text-brick">Cheers!</p>
         <button
           onClick={done}
-          disabled={busy}
-          className="mt-5 w-full h-14 rounded-2xl bg-brick hover:bg-brick-dark text-paper-card font-semibold text-lg shadow-md disabled:opacity-70"
+          className="mt-5 w-full h-14 rounded-2xl bg-brick hover:bg-brick-dark text-paper-card font-semibold text-lg shadow-md"
         >
-          {busy ? 'Opening…' : 'Open your gift: The Connerseur 2.0 →'}
+          Open your gift: The Connerseur 2.0 →
         </button>
-        <p className="mt-3 text-center text-sm text-ink-muted">You&apos;ll log in with the bartender password.<br />This poem only shows once.</p>
+        <p className="mt-3 text-center text-sm text-ink-muted">You&apos;ll log in with the bartender password.</p>
       </main>
     </div>
   );
