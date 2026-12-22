@@ -16,7 +16,7 @@ const COUPLETS: [string, string][] = [
   ['6 PM was when Happy Hour reached its peak', 'While Sunday was the day the Holy Spirit(s) did speak'],
   ['In 2027, when we expect more people to succumb', 'To the Connerseur’s drinks, especially with Rum'],
   ['2026s total drink count is a lot to overcome', 'As well as strange comments like the Alhadef’s “Coveted Foursome”'],
-  ['Thanks dad for being the best host', 'Here’s to you a toast'],
+  ['Thanks dad for being the best host', 'To the Connerseur, a toast'],
 ];
 
 export default function ChristmasPoem({ children }: { children: ReactNode }) {
