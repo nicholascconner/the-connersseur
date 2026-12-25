@@ -365,7 +365,7 @@ function generateNewsletter(stats: MonthlyStats, menuItems: MenuItem[], isAllTim
 
     <!-- Header -->
     <div style="background:linear-gradient(135deg,#2d2d2d 0%,#1a1a1a 100%);padding:36px 32px 28px;text-align:center;">
-      <img src="https://the-connerseur.vercel.app/logo-connerseur.png" alt="The Connerseur" style="max-width:220px;height:auto;margin-bottom:16px;display:block;margin-left:auto;margin-right:auto;" />
+      <img src="https://connerseur.com/logo-connerseur.png" alt="The Connerseur" style="max-width:220px;height:auto;margin-bottom:16px;display:block;margin-left:auto;margin-right:auto;" />
       <h1 style="margin:0 0 8px;font-family:Georgia,serif;font-size:26px;color:#FFD700;font-style:italic;">${title}</h1>
       <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.6);letter-spacing:2px;text-transform:uppercase;">${isAllTime ? `${stats.year} &nbsp;•&nbsp; All-Time Sip Report` : `${stats.month} ${stats.year} &nbsp;•&nbsp; Monthly Sip Report`}</p>
     </div>

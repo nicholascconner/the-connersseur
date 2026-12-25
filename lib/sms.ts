@@ -6,6 +6,8 @@ const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
 const bartenderPhone = process.env.BARTENDER_PHONE || '4698789400';
 
 function getClient() {
+  // Kill switch for previews/staging so test orders never text real people
+  if (process.env.SMS_DISABLED === 'true') return null;
   if (!accountSid || !authToken) return null;
   return twilio(accountSid, authToken);
 }

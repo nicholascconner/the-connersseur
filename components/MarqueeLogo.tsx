@@ -1,18 +1,19 @@
 import Image from 'next/image';
 
 interface MarqueeLogoProps {
-  size?: 'small' | 'medium' | 'large';
+  size?: 'small' | 'medium' | 'large' | 'fill';
 }
 
 export default function MarqueeLogo({ size = 'large' }: MarqueeLogoProps) {
   const sizeClasses = {
-    small: 'w-[240px] max-w-full',
-    medium: 'w-[320px] max-w-full',
-    large: 'w-[420px] max-w-full',
+    small: 'w-[240px] max-w-full mx-auto',
+    medium: 'w-[320px] max-w-full mx-auto',
+    large: 'w-[420px] max-w-full mx-auto',
+    fill: 'w-full',
   };
 
   return (
-    <div className={`${sizeClasses[size]} mx-auto`}>
+    <div className={sizeClasses[size]}>
       <Image
         src="/logo-connerseur.png"
         alt="The Connerseur"

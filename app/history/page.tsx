@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import GuestPageHeader from '@/components/GuestPageHeader';
 import { supabase } from '@/lib/supabase/client';
 import { OrderWithItems, PopularDrink } from '@/types';
 import { getPrivacyName, formatDateTime } from '@/lib/utils/formatters';
@@ -75,111 +76,62 @@ export default function HistoryPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-burgundy text-xl font-bold">Loading history...</div>
+        <p className="font-hand text-3xl text-ink-muted">Flipping through the tab…</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pb-12">
-      {/* Header */}
-      <header className="header-gradient py-8 px-6 mb-8">
-        <div className="max-w-4xl mx-auto">
-          <Link href="/" className="text-white/80 hover:text-white font-semibold transition-colors">
-            ← Back to Menu
-          </Link>
-          <h1 className="text-4xl font-extrabold text-gold mt-4" style={{ textShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
-            Community Order History
-          </h1>
-        </div>
-      </header>
+    <div className="min-h-screen pb-16">
+      <GuestPageHeader title="What everyone's drinking" />
 
-      <div className="max-w-4xl mx-auto px-6">
-        {/* Most Popular Drinks */}
-        <div className="card-static p-8 mb-8">
-          <div className="column-header mb-6">
-            Most Popular Drinks
-          </div>
+      <div className="max-w-2xl mx-auto px-5 md:px-6 pt-6 flex flex-col gap-6">
+        <section aria-labelledby="fav-h" className="card-static p-5 md:p-7">
+          <h2 id="fav-h" className="font-display font-bold text-xl mb-3">House favorites</h2>
           {popularDrinks.length === 0 ? (
-            <p className="text-gray-500 font-semibold">No orders yet!</p>
+            <p className="text-ink-muted">No orders yet.</p>
           ) : (
-            <div className="space-y-4">
+            <ol className="divide-y divide-dashed divide-line-dash/60">
               {popularDrinks.map((drink, index) => (
-                <div
-                  key={drink.item_name}
-                  className="drink-item flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="text-3xl font-extrabold text-burgundy w-10">
-                      #{index + 1}
-                    </div>
-                    <div>
-                      <div className="font-bold text-gray-800">
-                        {drink.item_name}
-                        {drink.is_custom && (
-                          <span className="ml-2 text-xs bg-gold text-burgundy-dark px-2 py-1 rounded-full font-bold">
-                            CUSTOM
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-lg font-extrabold text-burgundy">
-                    {drink.order_count}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Recent Orders */}
-        <div className="card-static p-8">
-          <div className="column-header mb-6">
-            Recent Orders
-          </div>
-          {recentOrders.length === 0 ? (
-            <p className="text-gray-500 font-semibold">No completed orders yet!</p>
-          ) : (
-            <div className="space-y-4">
-              {recentOrders.map((order) => (
-                <div
-                  key={order.id}
-                  className="bg-white rounded-2xl p-6 shadow-card hover:shadow-card-hover transition-all duration-300"
-                >
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <div className="font-extrabold text-gray-800 text-lg">
-                        {getPrivacyName(order.guest_name)}
-                      </div>
-                      <div className="text-sm text-gray-400 font-semibold">
-                        {formatDateTime(order.created_at)}
-                      </div>
-                    </div>
-                    {order.group_name && (
-                      <span className="group-badge">
-                        {order.group_name}
-                      </span>
+                <li key={drink.item_name} className="flex items-center gap-4 py-3">
+                  <span className="font-display font-bold text-xl text-brick w-8 text-right">{index + 1}</span>
+                  <span className="flex-1 font-semibold text-ink">
+                    {drink.item_name}
+                    {drink.is_custom && (
+                      <span className="ml-2 text-xs font-semibold text-[#7A4F00] bg-marigold-soft px-2 py-0.5 rounded-full">Off the menu</span>
                     )}
-                  </div>
-
-                  <div className="space-y-2">
-                    {order.order_items.map((item) => (
-                      <div key={item.id} className="drink-item">
-                        <span className="font-bold text-gray-800">
-                          {item.quantity}x
-                        </span>{' '}
-                        <span className="text-gray-600">
-                          {item.is_custom ? 'Custom Request' : item.item_name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                  </span>
+                  <span className="text-sm text-ink-muted">{drink.order_count} poured</span>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
-        </div>
+        </section>
+
+        <section aria-labelledby="recent-h" className="card-static p-5 md:p-7">
+          <h2 id="recent-h" className="font-display font-bold text-xl mb-3">Recently poured</h2>
+          {recentOrders.length === 0 ? (
+            <p className="text-ink-muted">Nothing poured yet.</p>
+          ) : (
+            <ul className="divide-y divide-dashed divide-line-dash/60">
+              {recentOrders.map((order) => (
+                <li key={order.id} className="py-3.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold text-ink">
+                      {getPrivacyName(order.guest_name)}
+                      {order.group_name && <span className="font-normal text-ink-muted"> · {order.group_name}</span>}
+                    </span>
+                    <span className="text-sm text-ink-muted whitespace-nowrap">{formatDateTime(order.created_at)}</span>
+                  </div>
+                  <p className="mt-0.5 text-[15px] text-ink-soft">
+                    {order.order_items.map((item) => `${item.quantity}× ${item.is_custom ? 'Custom request' : item.item_name}`).join(', ')}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <Link href="/" className="btn-pill-burgundy self-center">Back to the menu</Link>
       </div>
     </div>
   );

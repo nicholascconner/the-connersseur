@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Sheet, { QuantityStepper } from './Sheet';
 
 interface CustomDrinkModalProps {
   isOpen: boolean;
@@ -12,108 +13,73 @@ export default function CustomDrinkModal({ isOpen, onClose, onAdd }: CustomDrink
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [error, setError] = useState('');
+
+  const close = () => {
+    setError('');
+    onClose();
+  };
 
   const handleSubmit = () => {
     if (!name.trim()) {
-      alert('Please enter a drink name');
+      setError('Give it a name, even a rough one.');
       return;
     }
     onAdd(name.trim(), description.trim(), quantity);
     setName('');
     setDescription('');
     setQuantity(1);
-    onClose();
+    close();
   };
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
+    <Sheet
+      title="Something off the menu"
+      subtitle="Don't see it? Tell the bartender what you're in the mood for."
+      onClose={close}
+      footer={
+        <button
+          type="button"
+          onClick={handleSubmit}
+          className="w-full h-[52px] rounded-2xl bg-brick text-paper-card font-semibold text-base hover:bg-brick-dark"
+        >
+          Add to my order
+        </button>
+      }
     >
-      <div
-        className="bg-white rounded-lg max-w-md w-full p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-2xl font-bold text-burgundy mb-4">Custom Order</h2>
-        <p className="text-sm text-gray-600 mb-4">
-          Can&apos;t find what you&apos;re looking for? Let us know what you&apos;d like!
-        </p>
-
-        <div className="mb-4">
-          <label htmlFor="custom-name" className="block text-sm font-medium text-gray-700 mb-2">
-            Drink Name <span className="text-red-500">*</span>
-          </label>
+      <div className="mt-3 space-y-4">
+        <div>
+          <label htmlFor="custom-name" className="field-label">What should we call it?</label>
           <input
-            type="text"
             id="custom-name"
+            type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., Long Island Iced Tea"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-burgundy focus:border-transparent"
+            onChange={(e) => { setName(e.target.value); setError(''); }}
+            placeholder="e.g. Long Island Iced Tea"
+            className="field"
+            aria-invalid={!!error}
+            aria-describedby={error ? 'custom-name-error' : undefined}
           />
+          {error && <p id="custom-name-error" className="mt-1.5 text-sm text-brick">{error}</p>}
         </div>
-
-        <div className="mb-4">
-          <label htmlFor="custom-description" className="block text-sm font-medium text-gray-700 mb-2">
-            Description / Preferences
-          </label>
+        <div>
+          <label htmlFor="custom-description" className="field-label">How would you like it?</label>
           <textarea
             id="custom-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Tell us how you'd like it made, any specific ingredients, preferences..."
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-burgundy focus:border-transparent"
-            rows={4}
+            placeholder="Spirit, sweet or tart, anything you'd like in or out…"
+            className="field py-3"
+            rows={3}
           />
         </div>
-
-        <div className="mb-6">
-          <label htmlFor="custom-quantity" className="block text-sm font-medium text-gray-700 mb-2">
-            Quantity
-          </label>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              className="w-10 h-10 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors font-bold"
-            >
-              −
-            </button>
-            <input
-              type="number"
-              id="custom-quantity"
-              min="1"
-              value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-16 text-center border border-gray-300 rounded-lg py-2"
-            />
-            <button
-              type="button"
-              onClick={() => setQuantity(quantity + 1)}
-              className="w-10 h-10 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors font-bold"
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="flex-1 bg-gray-200 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            className="flex-1 bg-burgundy text-white py-2 px-4 rounded-lg hover:bg-burgundy-dark transition-colors font-medium"
-          >
-            Add to Cart
-          </button>
+        <div className="flex items-center justify-between">
+          <span className="field-label mb-0">How many?</span>
+          <QuantityStepper value={quantity} onChange={setQuantity} />
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

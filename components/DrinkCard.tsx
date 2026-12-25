@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { MenuItem } from '@/types';
 import { getDrinkOptions, serializeDrinkOptions, DrinkOptionGroup } from '@/lib/drinkOptions';
+import Sheet, { QuantityStepper } from './Sheet';
+import GlassArt from './GlassArt';
 
 const NOTES_PLACEHOLDERS: Record<string, string> = {
   'chardonnay': 'e.g. oaky, buttery, lightly toasted, crisp/clean',
@@ -14,9 +16,17 @@ const NOTES_PLACEHOLDERS: Record<string, string> = {
 interface DrinkCardProps {
   drink: MenuItem;
   onAddToCart: (drink: MenuItem, quantity: number, notes: string) => void;
+  /** 'photo': card with a picture (or a drawn glass); 'list': a line on the printed-menu sheet */
+  variant?: 'photo' | 'list';
 }
 
-export default function DrinkCard({ drink, onAddToCart }: DrinkCardProps) {
+function PlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+  );
+}
+
+export default function DrinkCard({ drink, onAddToCart, variant = 'photo' }: DrinkCardProps) {
   const [showModal, setShowModal] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState('');
@@ -26,7 +36,6 @@ export default function DrinkCard({ drink, onAddToCart }: DrinkCardProps) {
 
   const handleOpen = () => {
     setShowModal(true);
-    // Reset selections when opening
     if (drinkOptions) {
       const initial: Record<string, string> = {};
       drinkOptions.forEach(group => { initial[group.label] = ''; });
@@ -36,144 +45,138 @@ export default function DrinkCard({ drink, onAddToCart }: DrinkCardProps) {
 
   const allOptionsSelected = !drinkOptions || drinkOptions.every(g => selections[g.label] !== '' && selections[g.label] !== undefined);
 
-  const handleAdd = () => {
-    if (!allOptionsSelected) return;
-    let finalNotes = notes;
-    if (drinkOptions) {
-      finalNotes = serializeDrinkOptions(selections, notes);
-    }
-    onAddToCart(drink, quantity, finalNotes);
+  const reset = () => {
     setShowModal(false);
     setQuantity(1);
     setNotes('');
     setSelections({});
   };
 
-  const handleClose = () => {
-    setShowModal(false);
-    setQuantity(1);
-    setNotes('');
-    setSelections({});
+  const handleAdd = () => {
+    if (!allOptionsSelected) return;
+    const finalNotes = drinkOptions ? serializeDrinkOptions(selections, notes) : notes;
+    onAddToCart(drink, quantity, finalNotes);
+    reset();
   };
+
+  const addButton = (
+    <button
+      type="button"
+      aria-label={`Add ${drink.name}`}
+      onClick={(e) => { e.stopPropagation(); handleOpen(); }}
+      className="w-11 h-11 shrink-0 rounded-full border-[1.5px] border-brick text-brick flex items-center justify-center hover:bg-brick hover:text-paper-card transition-colors"
+    >
+      <PlusIcon />
+    </button>
+  );
 
   return (
     <>
-      <div
-        className="bg-white rounded-2xl shadow-card p-6 cursor-pointer transition-all duration-300 hover:shadow-card-hover hover:scale-[1.02] flex flex-col"
-        onClick={handleOpen}
-        style={{ transform: 'translateZ(0)' }}
-      >
-        <h3 className="text-xl font-extrabold text-gray-800 mb-2">{drink.name}</h3>
-        <p className="text-sm text-gray-600 mb-3 line-clamp-2">{drink.description}</p>
-        <p className="text-xs text-gray-400 italic mb-4 flex-1">{drink.ingredients}</p>
-        <button
-          className="btn-pill-burgundy w-full text-sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleOpen();
-          }}
+      {variant === 'photo' ? (
+        <article
+          onClick={handleOpen}
+          className="flex gap-3.5 items-center bg-paper-card border border-line rounded-[18px] p-3 cursor-pointer hover:border-line-strong transition-colors"
         >
-          Add to Cart
-        </button>
-      </div>
+          <div className="w-[76px] h-[88px] shrink-0 rounded-xl bg-paper-deep overflow-hidden flex items-center justify-center">
+            {drink.photo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={drink.photo_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+            ) : (
+              <GlassArt name={drink.name} category={drink.category} className="w-10 h-12" />
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-display font-bold text-[19px] leading-tight text-ink">{drink.name}</h3>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-ink-soft line-clamp-2">{drink.description}</p>
+            {drink.ingredients && <p className="mt-1 text-xs text-ink-muted line-clamp-1">{drink.ingredients}</p>}
+          </div>
+          {addButton}
+        </article>
+      ) : (
+        <article
+          onClick={handleOpen}
+          className="flex gap-3 items-center py-3.5 border-b border-dashed border-line-dash/60 last:border-b-0 cursor-pointer"
+        >
+          <div className="flex-1 min-w-0">
+            <h3 className="font-display font-bold text-lg leading-tight text-ink">{drink.name}</h3>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-ink-soft">{drink.description}</p>
+            {drink.ingredients && <p className="mt-1 text-xs italic text-ink-muted">{drink.ingredients}</p>}
+          </div>
+          {addButton}
+        </article>
+      )}
 
       {showModal && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={handleClose}
+        <Sheet
+          title={drink.name}
+          onClose={reset}
+          subtitle={
+            <>
+              <p>{drink.description}</p>
+              {drink.ingredients && <p className="mt-1 text-[13px] italic text-ink-muted">{drink.ingredients}</p>}
+            </>
+          }
+          footer={
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={!allOptionsSelected}
+              className="w-full h-[52px] rounded-2xl bg-brick text-paper-card font-semibold text-base hover:bg-brick-dark disabled:bg-line-strong disabled:text-ink-muted disabled:cursor-not-allowed"
+            >
+              {allOptionsSelected ? `Add ${quantity > 1 ? `${quantity} ` : ''}to my order` : 'Pick your options above'}
+            </button>
+          }
         >
-          <div
-            className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-2xl font-extrabold text-gray-800 mb-2">{drink.name}</h2>
-            <p className="text-sm text-gray-600 mb-2">{drink.description}</p>
-            <p className="text-xs text-gray-400 italic mb-6">{drink.ingredients}</p>
+          {drink.photo_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={drink.photo_url} alt={drink.name} className="w-full aspect-[4/3] object-cover rounded-2xl mb-4" />
+          )}
 
-            {/* Structured Options (Martini, Old Fashioned, etc.) */}
-            {drinkOptions && (
-              <div className="mb-6 space-y-4">
-                {drinkOptions.map((group: DrinkOptionGroup) => (
-                  <div key={group.label}>
-                    <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">
-                      {group.label}
-                    </label>
-                    <select
-                      value={selections[group.label] || ''}
-                      onChange={(e) => setSelections(prev => ({ ...prev, [group.label]: e.target.value }))}
-                      className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gold focus:outline-none bg-white appearance-none"
-                    >
-                      <option value="">Select {group.label.toLowerCase()}...</option>
-                      {group.options.map(opt => (
-                        <option key={opt} value={opt}>{opt}</option>
-                      ))}
-                    </select>
+          {drinkOptions && (
+            <div className="mt-2 mb-5 space-y-4">
+              {drinkOptions.map((group: DrinkOptionGroup) => (
+                <fieldset key={group.label}>
+                  <legend className="field-label">{group.label}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {group.options.map(opt => {
+                      const on = selections[group.label] === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setSelections(prev => ({ ...prev, [group.label]: opt }))}
+                          className={`min-h-[40px] px-4 rounded-full text-[15px] border transition-colors ${
+                            on ? 'bg-ink text-paper-card border-ink font-semibold' : 'border-line-strong text-ink hover:bg-paper-deep'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-            )}
-
-            <div className="mb-6">
-              <label htmlFor="quantity" className="block text-sm font-bold text-gray-700 mb-3 uppercase tracking-wide">
-                Quantity
-              </label>
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-12 h-12 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors font-bold text-xl"
-                >
-                  −
-                </button>
-                <input
-                  type="number"
-                  id="quantity"
-                  min="1"
-                  value={quantity}
-                  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-20 text-center border-2 border-gray-200 rounded-xl py-3 text-xl font-bold focus:border-gold focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="w-12 h-12 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors font-bold text-xl"
-                >
-                  +
-                </button>
-              </div>
+                </fieldset>
+              ))}
             </div>
+          )}
 
-            <div className="mb-8">
-              <label htmlFor="notes" className="block text-sm font-bold text-gray-700 mb-3 uppercase tracking-wide">
-                {drinkOptions ? 'Additional Notes' : 'Preferences / Notes'}
-              </label>
-              <textarea
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={drinkOptions ? 'Any other preferences...' : (NOTES_PLACEHOLDERS[drink.name.toLowerCase()] || 'e.g., dirty martini with garlic olives, extra dry, on the rocks...')}
-                className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gold focus:outline-none"
-                rows={2}
-              />
-            </div>
-
-            <div className="flex gap-4">
-              <button
-                onClick={handleClose}
-                className="flex-1 bg-gray-100 text-gray-700 py-4 px-6 rounded-xl hover:bg-gray-200 transition-colors font-bold"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleAdd}
-                disabled={!allOptionsSelected}
-                className={`flex-1 ${allOptionsSelected ? 'btn-pill-burgundy' : 'bg-gray-300 text-gray-500 py-4 px-6 rounded-xl font-bold cursor-not-allowed'}`}
-              >
-                Add to Cart
-              </button>
-            </div>
+          <div className="mt-2 mb-5 flex items-center justify-between">
+            <span className="field-label mb-0" id={`qty-${drink.id}`}>How many?</span>
+            <QuantityStepper value={quantity} onChange={setQuantity} id={`qty-val-${drink.id}`} />
           </div>
-        </div>
+
+          <label htmlFor={`notes-${drink.id}`} className="field-label">
+            {drinkOptions ? 'Anything else?' : 'How do you like it?'}
+          </label>
+          <textarea
+            id={`notes-${drink.id}`}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={drinkOptions ? 'Any other preferences…' : (NOTES_PLACEHOLDERS[drink.name.toLowerCase()] || 'e.g. extra dry, on the rocks, light ice…')}
+            className="field py-3"
+            rows={2}
+          />
+        </Sheet>
       )}
     </>
   );

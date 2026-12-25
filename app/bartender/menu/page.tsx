@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import MarqueeLogo from '@/components/MarqueeLogo';
+import BartenderNav from '@/components/BartenderNav';
+import BartenderFooter from '@/components/BartenderFooter';
+import { useBartenderSession } from '@/lib/recipes/client';
 import MenuItemToggle from '@/components/MenuItemToggle';
 import { MenuItem } from '@/types';
 
@@ -25,17 +26,12 @@ export default function ManageMenuPage() {
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
   const [savingItems, setSavingItems] = useState<Set<string>>(new Set());
 
-  // Auth check
+  // Auth check: the server session cookie (same as the dashboard and Recipe Book)
+  const { state: session } = useBartenderSession();
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const authenticated = sessionStorage.getItem('bartender_authenticated');
-      if (authenticated === 'true') {
-        setIsAuthenticated(true);
-      } else {
-        router.push('/bartender');
-      }
-    }
-  }, [router]);
+    if (session === 'in') setIsAuthenticated(true);
+    else if (session === 'out') router.push('/bartender');
+  }, [session, router]);
 
   // Fetch all menu items
   useEffect(() => {
@@ -163,62 +159,54 @@ export default function ManageMenuPage() {
   };
 
   // Reorder a drink within its category
-  const handleReorder = async (itemId: string, direction: 'up' | 'down') => {
-    // Find the item and its category siblings
+  // Move a drink within its category: one step, or straight to the top / bottom.
+  // Reuses the category's existing sort_order values so other categories are untouched.
+  const handleReorder = async (itemId: string, direction: 'up' | 'down' | 'top' | 'bottom') => {
     const item = menuItems.find(i => i.id === itemId);
     if (!item) return;
 
     const categoryItems = menuItems
       .filter(i => i.category === item.category)
       .sort((a, b) => a.sort_order - b.sort_order);
-
     const idx = categoryItems.findIndex(i => i.id === itemId);
-    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= categoryItems.length) return;
+    const target =
+      direction === 'up' ? idx - 1
+      : direction === 'down' ? idx + 1
+      : direction === 'top' ? 0
+      : categoryItems.length - 1;
+    if (target < 0 || target >= categoryItems.length || target === idx) return;
 
-    const swapItem = categoryItems[swapIdx];
-    const newSortA = swapItem.sort_order;
-    const newSortB = item.sort_order;
+    const reordered = [...categoryItems];
+    reordered.splice(idx, 1);
+    reordered.splice(target, 0, item);
+    // Ties in sort_order would make the order ambiguous, so number them fresh from the lowest
+    let slots = categoryItems.map(i => i.sort_order);
+    if (new Set(slots).size !== slots.length) slots = slots.map((_, n) => slots[0] + n);
+    const changes = reordered
+      .map((i, n) => ({ id: i.id, sort_order: slots[n] }))
+      .filter((c, n) => reordered[n].sort_order !== c.sort_order);
+    if (changes.length === 0) return;
 
-    // Optimistic update
-    setMenuItems(prev => prev.map(i => {
-      if (i.id === itemId) return { ...i, sort_order: newSortA };
-      if (i.id === swapItem.id) return { ...i, sort_order: newSortB };
-      return i;
-    }));
+    const before = new Map(categoryItems.map(i => [i.id, i.sort_order]));
+    const after = new Map(changes.map(c => [c.id, c.sort_order]));
+    const ids = changes.map(c => c.id);
 
-    setSavingItems(prev => {
-      const next = new Set(prev);
-      next.add(itemId);
-      next.add(swapItem.id);
-      return next;
-    });
+    setMenuItems(prev => prev.map(i => (after.has(i.id) ? { ...i, sort_order: after.get(i.id)! } : i)));
+    setSavingItems(prev => new Set([...prev, ...ids]));
 
     try {
       const response = await fetch('/api/menu/manage', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: [
-            { id: itemId, sort_order: newSortA },
-            { id: swapItem.id, sort_order: newSortB },
-          ],
-          session_auth: true,
-        }),
+        body: JSON.stringify({ items: changes, session_auth: true }),
       });
       if (!response.ok) throw new Error('Failed to reorder');
     } catch {
-      // Rollback
-      setMenuItems(prev => prev.map(i => {
-        if (i.id === itemId) return { ...i, sort_order: newSortB };
-        if (i.id === swapItem.id) return { ...i, sort_order: newSortA };
-        return i;
-      }));
+      setMenuItems(prev => prev.map(i => (before.has(i.id) && after.has(i.id) ? { ...i, sort_order: before.get(i.id)! } : i)));
     } finally {
       setSavingItems(prev => {
         const next = new Set(prev);
-        next.delete(itemId);
-        next.delete(swapItem.id);
+        ids.forEach(id => next.delete(id));
         return next;
       });
     }
@@ -244,127 +232,92 @@ export default function ManageMenuPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-burgundy text-xl font-bold">Loading menu library...</div>
+      <div className="min-h-screen">
+        <BartenderNav />
+        <p className="py-20 text-center font-hand text-2xl text-ink-muted">Pulling the bottles out…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-red-600 text-xl font-bold">{error}</div>
+      <div className="min-h-screen">
+        <BartenderNav />
+        <p className="py-20 text-center font-display font-bold text-xl">{error}</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pb-12">
-      {/* Header */}
-      <header className="header-gradient py-8 px-6">
-        <div className="max-w-4xl mx-auto">
-          {/* Top Row - Nav */}
-          <div className="flex justify-end gap-3 mb-4">
-            <Link href="/bartender" className="btn-pill-gold text-sm">
-              Dashboard
-            </Link>
-            <Link href="/" className="btn-pill-gold text-sm">
-              Guest Menu
-            </Link>
-          </div>
+    <div className="min-h-screen pb-16">
+      <BartenderNav
+        right={
+          <span className="text-sm text-ink-muted">
+            <strong className="font-display text-[22px] text-olive">{activeCount}</strong> of {totalCount} on tonight
+          </span>
+        }
+      />
 
-          {/* Logo & Title */}
-          <div className="text-center mb-7">
-            <MarqueeLogo size="small" />
-            <p className="text-white/90 font-bold mt-3 text-xl">Manage Menu</p>
-            <p className="text-white/60 mt-1 text-sm font-semibold">
-              {activeCount} of {totalCount} drinks active
-            </p>
-          </div>
+      <div className="max-w-4xl mx-auto px-4 md:px-7 pt-6">
+        <h1 className="font-display font-bold text-[30px] leading-tight">Tonight&apos;s menu</h1>
+        <p className="font-hand text-2xl text-ink-muted">Flip a drink on and guests can order it.</p>
 
-          {/* Search */}
-          <div className="max-w-2xl mx-auto mb-4">
-            <div className="relative">
-              <span className="absolute left-5 top-1/2 -translate-y-1/2 text-xl">🔍</span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search drinks by name, description, or ingredients..."
-                className="search-input"
-              />
-            </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <svg className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5A4C" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search drinks or ingredients"
+              aria-label="Search drinks"
+              className="search-input"
+            />
           </div>
-
-          {/* Collapse/Expand toggle */}
-          <div className="flex justify-center">
-            <button
-              onClick={allCollapsed ? expandAll : collapseAll}
-              className="text-white/70 hover:text-white text-sm font-semibold transition-colors"
-            >
-              {allCollapsed ? 'Expand All Categories' : 'Collapse All Categories'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={allCollapsed ? expandAll : collapseAll}
+            className="h-10 px-4 rounded-full text-[15px] font-medium border border-line-strong text-ink hover:bg-paper-deep"
+          >
+            {allCollapsed ? 'Expand all' : 'Collapse all'}
+          </button>
         </div>
-      </header>
+      </div>
 
-      {/* Menu Items by Category */}
-      <main className="max-w-4xl mx-auto px-6 mt-8">
+      <main className="max-w-4xl mx-auto px-4 md:px-7 mt-6">
         {sortedCategories.length === 0 ? (
-          <div className="text-center py-12 text-gray-400 font-semibold">
-            No drinks match your search.
-          </div>
+          <p className="text-center py-12 text-ink-muted">No drinks match your search.</p>
         ) : (
           sortedCategories.map(category => {
             const items = categorizedItems[category];
             const isCollapsed = collapsedCategories.has(category);
             const categoryActiveCount = items.filter(i => i.is_active).length;
             const allActive = categoryActiveCount === items.length;
-            const noneActive = categoryActiveCount === 0;
 
             return (
               <section key={category} className="mb-8">
-                {/* Category Header */}
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between gap-3 mb-3">
                   <button
+                    type="button"
                     onClick={() => toggleCategory(category)}
-                    className="flex items-center gap-3 group"
+                    aria-expanded={!isCollapsed}
+                    className="flex items-center gap-2.5 min-h-[44px]"
                   >
-                    <span
-                      className={`text-gray-400 transition-transform duration-200 text-sm ${
-                        isCollapsed ? '-rotate-90' : 'rotate-0'
-                      }`}
-                    >
-                      ▼
-                    </span>
-                    <h2 className="category-header !mb-0 group-hover:opacity-80 transition-opacity">
-                      {category}
-                    </h2>
-                    <span className="text-sm font-semibold text-gray-400">
-                      {categoryActiveCount}/{items.length} active
-                    </span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`text-ink-muted transition-transform ${isCollapsed ? '-rotate-90' : ''}`}><path d="m6 9 6 6 6-6" /></svg>
+                    <h2 className="font-display font-bold text-xl">{category === 'Non-Alcoholic' ? 'Zero-proof' : category}</h2>
+                    <span className="text-sm text-ink-muted">{categoryActiveCount} of {items.length} on</span>
                   </button>
-
-                  {/* Category Toggle */}
                   <button
+                    type="button"
                     onClick={() => handleCategoryToggle(category, !allActive)}
-                    className={`
-                      px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200
-                      ${allActive
-                        ? 'bg-red-100 text-red-600 hover:bg-red-200'
-                        : noneActive
-                          ? 'bg-green-100 text-green-600 hover:bg-green-200'
-                          : 'bg-green-100 text-green-600 hover:bg-green-200'
-                      }
-                    `}
+                    className="h-9 px-3.5 rounded-full text-sm font-medium border border-line-strong text-ink-soft hover:bg-paper-deep"
                   >
-                    {allActive ? 'Disable All' : 'Enable All'}
+                    {allActive ? 'Turn all off' : 'Turn all on'}
                   </button>
                 </div>
 
-                {/* Items Grid */}
                 {!isCollapsed && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     {items.map((item, idx) => (
                       <MenuItemToggle
                         key={item.id}
@@ -383,6 +336,7 @@ export default function ManageMenuPage() {
           })
         )}
       </main>
+      <BartenderFooter />
     </div>
   );
 }
