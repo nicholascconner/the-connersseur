@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import BartenderGate from '@/components/recipes/BartenderGate';
-import ChristmasPoem from '@/components/recipes/ChristmasPoem';
 import BartenderNav from '@/components/BartenderNav';
 import BartenderFooter from '@/components/BartenderFooter';
 import { AuthorDots, AuthorKey, StatusBadge } from '@/components/recipes/Badges';
@@ -293,10 +292,8 @@ function NewRecipeDialog({ entries, onClose }: { entries: RecipeBookEntry[]; onC
 
 export default function RecipeBookPage() {
   return (
-    <ChristmasPoem>
-      <BartenderGate>
-        <RecipeBook />
-      </BartenderGate>
-    </ChristmasPoem>
+    <BartenderGate>
+      <RecipeBook />
+    </BartenderGate>
   );
 }
